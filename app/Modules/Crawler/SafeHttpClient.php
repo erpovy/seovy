@@ -4,6 +4,7 @@ namespace App\Modules\Crawler;
 
 use Exception;
 use GuzzleHttp\Client;
+use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use Psr\Http\Message\RequestInterface;
@@ -49,6 +50,16 @@ class SafeHttpClient
      */
     public static function validateUrl(string $url): string
     {
+        static::resolveSafeIps($url);
+
+        return $url;
+    }
+
+    /**
+     * Validate a URL and return the vetted IPs its host resolves to.
+     */
+    protected static function resolveSafeIps(string $url): array
+    {
         $parts = parse_url($url);
 
         if (!$parts || !isset($parts['scheme']) || !isset($parts['host'])) {
@@ -66,15 +77,15 @@ class SafeHttpClient
             throw new Exception("Güvenlik nedeniyle {$port} portuna erişim engellendi.");
         }
 
-        $host = strtolower($parts['host']);
+        $host = trim(strtolower($parts['host']), '[]');
 
         // Check for literal localhost or metadata names
         if (in_array($host, ['localhost', 'metadata.google.internal', 'instance-data', '169.254.169.254'])) {
             throw new Exception("Yerel veya dahili ana bilgisayarlara erişim yasaktır: {$host}");
         }
 
-        // Resolve DNS
-        $ips = @dns_get_record($host, DNS_A + DNS_AAAA);
+        // Resolve DNS (IP literals need no lookup)
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [] : @dns_get_record($host, DNS_A + DNS_AAAA);
         $resolvedIps = [];
 
         if ($ips && is_array($ips)) {
@@ -88,7 +99,7 @@ class SafeHttpClient
         }
 
         // Fallback to gethostbynamel if dns_get_record returned empty
-        if (empty($resolvedIps)) {
+        if (empty($resolvedIps) && ! filter_var($host, FILTER_VALIDATE_IP)) {
             $fallback = @gethostbynamel($host);
             if ($fallback) {
                 $resolvedIps = $fallback;
@@ -111,7 +122,25 @@ class SafeHttpClient
             }
         }
 
-        return $url;
+        return array_values(array_unique($resolvedIps));
+    }
+
+    /**
+     * CURLOPT_RESOLVE entry that pins the connection to an already vetted IP (blocks DNS rebinding).
+     */
+    public static function pinnedResolveEntry(string $url): string
+    {
+        $ips = static::resolveSafeIps($url);
+        $parts = parse_url($url);
+        $scheme = strtolower($parts['scheme']);
+        $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
+        $host = trim(strtolower($parts['host']), '[]');
+        $ip = $ips[0];
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $ip = "[{$ip}]";
+        }
+
+        return "{$host}:{$port}:{$ip}";
     }
 
     /**
@@ -167,7 +196,8 @@ class SafeHttpClient
     {
         static::validateUrl($url);
 
-        $stack = HandlerStack::create();
+        // Curl explicitly: Guzzle's default sends stream=true requests to StreamHandler, which ignores CURLOPT_RESOLVE.
+        $stack = HandlerStack::create(new CurlHandler());
 
         // Redirect validation middleware
         $maxRedirects = 5;
@@ -193,11 +223,12 @@ class SafeHttpClient
         $startTime = microtime(true);
 
         while ($redirectCount <= $maxRedirects) {
-            static::validateUrl($currentUrl);
+            $resolveEntry = static::pinnedResolveEntry($currentUrl);
 
             $reqStartTime = microtime(true);
             $response = $client->request('GET', $currentUrl, [
                 'stream' => true,
+                'curl' => [CURLOPT_RESOLVE => [$resolveEntry]],
             ]);
             $responseTimeMs = (int) round((microtime(true) - $reqStartTime) * 1000);
 
