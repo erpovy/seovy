@@ -383,10 +383,9 @@ class SeoRuleEngine
 
         // 11. Links Extraction & Discovery
         $aNodes = $dom->filter('a[href]');
-        $inlinksCount = 0;
         $outlinksCount = 0;
 
-        $aNodes->each(function (Crawler $node) use ($url, $projectDomain, &$discoveredUrls, &$inlinksCount, &$outlinksCount, &$findings) {
+        $aNodes->each(function (Crawler $node) use ($url, $projectDomain, &$discoveredUrls, &$outlinksCount, &$findings) {
             $href = $node->attr('href');
             $resolved = UrlNormalizer::resolveRelativeUrl($url, $href);
             if (empty($resolved)) {
@@ -395,7 +394,6 @@ class SeoRuleEngine
 
             $isInternal = UrlNormalizer::isInternal($resolved, $projectDomain);
             if ($isInternal) {
-                $inlinksCount++;
                 $discoveredUrls[] = $resolved;
             } else {
                 $outlinksCount++;
@@ -434,7 +432,7 @@ class SeoRuleEngine
                 'h1_count' => $h1Count,
                 'h1_tags' => $h1Tags,
                 'depth' => 0,
-                'inlinks_count' => $inlinksCount,
+                'inlinks_count' => 0, // filled site-wide by SiteAuditor after the crawl
                 'outlinks_count' => $outlinksCount,
                 'word_count' => $wordCount,
                 'schema_types' => array_values(array_unique($schemaTypes)),

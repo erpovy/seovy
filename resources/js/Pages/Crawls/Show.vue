@@ -215,6 +215,19 @@ const formatEvidenceSummary = (finding: any) => {
     if (finding.rule_code === 'STATUS_4XX_CLIENT_ERROR' || finding.rule_code === 'STATUS_5XX_SERVER_ERROR') {
         return `HTTP ${ev.status_code}`;
     }
+    // Site-wide rules: show the affected URLs/reason as-is (no extra copy needed)
+    if (ev.broken_links) {
+        return ev.broken_links.map((l: any) => `${l.url} (${l.status_code || '—'})`).join(' • ');
+    }
+    if (ev.other_urls) {
+        return ev.other_urls.join(' • ');
+    }
+    if (ev.problem) {
+        return `${ev.canonical || ev.sitemap_url} → ${ev.problem}`;
+    }
+    if (ev.error) {
+        return ev.error;
+    }
     if (ev.url) {
         return ev.url;
     }

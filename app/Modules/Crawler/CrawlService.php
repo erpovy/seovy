@@ -8,6 +8,7 @@ use App\Models\CrawledPage;
 use App\Models\Project;
 use App\Models\SeoFinding;
 use App\Modules\Analyzer\SeoRuleEngine;
+use App\Modules\Analyzer\SiteAuditor;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -62,50 +63,64 @@ class CrawlService
         $settings = $project->getDefaultCrawlSettings();
 
         $startTime = microtime(true);
+        $startUrl = UrlNormalizer::normalize($project->start_url);
+        $scheme = parse_url($project->start_url, PHP_URL_SCHEME) ?: 'https';
 
-        $visitedUrls = [];
-        $queue = [
-            ['url' => UrlNormalizer::normalize($project->start_url), 'depth' => 0],
-        ];
+        $visitedUrls = [];   // URL hash => true (requested and final URLs)
+        $queuedUrls = [UrlNormalizer::getHash($startUrl) => true]; // each URL is queued and counted once
+        $queue = [['url' => $startUrl, 'depth' => 0]];
+        $sitemapQueue = [];
+        $sitemapUrls = [];   // URL hash => URL
+        $pages = [];         // final URL hash => page summary for SiteAuditor
+        $pageIds = [];       // final URL hash => crawled_pages.id
+        $links = [];         // source page hash => internal target URLs
+        $redirects = [];     // requested URL hash => final URL hash
+        $crawlDelay = null;
 
         // 1. Fetch robots.txt if enabled
         $robotsParser = null;
+        $sitemapSources = [];
         if ($settings['respect_robots']) {
             try {
-                $robotsUrl = (parse_url($project->start_url, PHP_URL_SCHEME) ?: 'https') . "://{$domain}/robots.txt";
-                $robotsResponse = $this->httpClient->get($robotsUrl);
+                $robotsResponse = $this->httpClient->get("{$scheme}://{$domain}/robots.txt");
                 if ($robotsResponse->statusCode === 200) {
                     $robotsParser = new RobotsParser($robotsResponse->body);
-
-                    // Check sitemaps in robots.txt
-                    foreach ($robotsParser->getSitemaps() as $sitemapUrl) {
-                        $this->discoverUrlsFromSitemap($sitemapUrl, $queue, $visitedUrls, $crawl);
-                    }
+                    $sitemapSources = $robotsParser->getSitemaps();
+                    $crawlDelay = $robotsParser->getCrawlDelay();
                 }
             } catch (\Throwable $e) {
                 Log::info("Robots.txt okunamadı ({$domain}): " . $e->getMessage());
             }
         }
 
-        // Try standard /sitemap.xml if no sitemap was discovered
-        if (empty($robotsParser?->getSitemaps())) {
-            try {
-                $defaultSitemapUrl = (parse_url($project->start_url, PHP_URL_SCHEME) ?: 'https') . "://{$domain}/sitemap.xml";
-                $this->discoverUrlsFromSitemap($defaultSitemapUrl, $queue, $visitedUrls, $crawl);
-            } catch (\Throwable $e) {
-                // Ignore missing sitemap
+        // Fall back to the standard /sitemap.xml if robots.txt lists none
+        $seenSitemaps = [];
+        foreach ($sitemapSources ?: ["{$scheme}://{$domain}/sitemap.xml"] as $sitemapUrl) {
+            foreach ($this->collectSitemapUrls($sitemapUrl, $domain, $crawl->max_pages, $seenSitemaps) as $url) {
+                $sitemapUrls[UrlNormalizer::getHash($url)] ??= $url;
             }
         }
+        // Sitemap URLs are crawled after link discovery so link-based depth stays accurate.
+        foreach ($sitemapUrls as $hash => $url) {
+            if (! isset($queuedUrls[$hash])) {
+                $queuedUrls[$hash] = true;
+                $sitemapQueue[] = ['url' => $url, 'depth' => $crawl->crawl_depth];
+            }
+        }
+        $crawl->update(['pages_discovered' => count($queuedUrls)]);
+
+        // shortcut: crawl-delay capped at 5s so a 500-page crawl fits the 30 min job timeout; upgrade by resuming crawls across jobs.
+        $delayUs = (int) (max(1 / max(1, (int) $settings['rate_limit']), min(5, (int) $crawlDelay)) * 1000000);
 
         // 2. Main crawl loop
-        while (!empty($queue) && $crawl->pages_crawled < $crawl->max_pages) {
+        while ((! empty($queue) || ! empty($sitemapQueue)) && $crawl->pages_crawled < $crawl->max_pages) {
             // Check if crawl was paused or cancelled mid-execution
             $crawl->refresh();
             if (in_array($crawl->status, ['paused', 'cancelled'])) {
                 break;
             }
 
-            $currentItem = array_shift($queue);
+            $currentItem = ! empty($queue) ? array_shift($queue) : array_shift($sitemapQueue);
             $url = $currentItem['url'];
             $depth = $currentItem['depth'];
 
@@ -122,9 +137,31 @@ class CrawlService
 
             try {
                 $response = $this->httpClient->get($url);
+            } catch (\Throwable $e) {
+                Log::warning("Crawl hatası ({$url}): " . $e->getMessage());
+                // Unreachable pages are the worst issues; record them instead of dropping them.
+                $pageIds[$urlHash] = $this->storeUnreachablePage($crawl, $project, $url, $depth, $e->getMessage());
+                $pages[$urlHash] = ['url' => $url, 'status' => 0, 'indexable' => false, 'html' => false, 'title' => null, 'meta' => null, 'content_hash' => null, 'canonical' => null];
+                $crawl->increment('pages_crawled');
+                usleep($delayUs);
+                continue;
+            }
+
+            // Redirects: store the final URL once, however many URLs lead to it.
+            $finalHash = UrlNormalizer::getHash($response->url);
+            if ($finalHash !== $urlHash) {
+                $redirects[$urlHash] = $finalHash;
+                if (isset($visitedUrls[$finalHash]) || ! UrlNormalizer::isInternal($response->url, $domain)) {
+                    usleep($delayUs);
+                    continue;
+                }
+                $visitedUrls[$finalHash] = true;
+            }
+
+            try {
                 $analysis = $this->ruleEngine->analyze($response, $domain, $settings);
 
-                DB::transaction(function () use ($crawl, $project, $analysis, $depth) {
+                $crawledPage = DB::transaction(function () use ($crawl, $project, $analysis, $depth) {
                     $pageData = $analysis['page_data'];
                     $pageData['crawl_id'] = $crawl->id;
                     $pageData['project_id'] = $project->id;
@@ -141,7 +178,23 @@ class CrawlService
 
                         SeoFinding::create($finding);
                     }
+
+                    return $crawledPage;
                 });
+
+                $pageData = $analysis['page_data'];
+                $pageIds[$finalHash] = $crawledPage->id;
+                $pages[$finalHash] = [
+                    'url' => $pageData['url'],
+                    'status' => (int) $pageData['status_code'],
+                    'indexable' => (bool) $pageData['is_indexable'],
+                    'html' => $pageData['title'] !== null, // non-HTML responses carry a null title
+                    'title' => $pageData['title'],
+                    'meta' => $pageData['meta_description'],
+                    'content_hash' => $pageData['content_hash'],
+                    'canonical' => $pageData['canonical_url'],
+                ];
+                $links[$finalHash] = $analysis['discovered_urls'];
 
                 $crawl->increment('pages_crawled');
 
@@ -149,21 +202,40 @@ class CrawlService
                 if ($depth < $crawl->crawl_depth) {
                     foreach ($analysis['discovered_urls'] as $discoveredUrl) {
                         $discHash = UrlNormalizer::getHash($discoveredUrl);
-                        if (!isset($visitedUrls[$discHash])) {
+                        if (! isset($queuedUrls[$discHash]) && ! isset($visitedUrls[$discHash])) {
+                            $queuedUrls[$discHash] = true;
                             $queue[] = ['url' => $discoveredUrl, 'depth' => $depth + 1];
                             $crawl->increment('pages_discovered');
                         }
                     }
                 }
-
-                // Respect crawl delay / rate limit
-                $rateDelayUs = (int) (1000000 / max(1, $settings['rate_limit']));
-                usleep(min(200000, $rateDelayUs)); // max 0.2s pause in testing
-
             } catch (\Throwable $e) {
-                Log::warning("Crawl hatası ({$url}): " . $e->getMessage());
+                Log::warning("Crawl analiz hatası ({$url}): " . $e->getMessage());
             }
+
+            // Respect rate limit and robots.txt Crawl-delay
+            usleep($delayUs);
         }
+
+        // 2b. Site-wide rules: link graph, duplicates, canonical and sitemap consistency
+        $siteAudit = (new SiteAuditor())->audit(
+            $pages, $links, $redirects, $sitemapUrls,
+            empty($queue) && empty($sitemapQueue),
+            UrlNormalizer::getHash($startUrl)
+        );
+        DB::transaction(function () use ($siteAudit, $pageIds, $crawl, $project) {
+            foreach (array_filter($siteAudit['inlinks']) as $hash => $count) {
+                CrawledPage::whereKey($pageIds[$hash])->update(['inlinks_count' => $count]);
+            }
+            foreach ($siteAudit['findings'] as $item) {
+                SeoFinding::create($item['finding'] + [
+                    'crawl_id' => $crawl->id,
+                    'project_id' => $project->id,
+                    'workspace_id' => $project->workspace_id,
+                    'crawled_page_id' => $pageIds[$item['page']] ?? null,
+                ]);
+            }
+        });
 
         // 3. Finalize crawl metrics
         $totalDuration = (int) round(microtime(true) - $startTime);
@@ -198,24 +270,77 @@ class CrawlService
         ]);
     }
 
-    protected function discoverUrlsFromSitemap(string $sitemapUrl, array &$queue, array &$visitedUrls, Crawl $crawl): void
+    /**
+     * Collect internal page URLs from a sitemap, following sitemap indexes (e.g. Yoast/RankMath sitemap_index.xml).
+     */
+    protected function collectSitemapUrls(string $sitemapUrl, string $domain, int $limit, array &$seen, int $level = 0): array
     {
+        $hash = UrlNormalizer::getHash($sitemapUrl);
+        if ($limit <= 0 || $level > 2 || count($seen) >= 50 || isset($seen[$hash])) {
+            return [];
+        }
+        $seen[$hash] = true;
+
         try {
             $resp = $this->httpClient->get($sitemapUrl);
-            if ($resp->statusCode === 200) {
-                $parsed = SitemapParser::parse($resp->body);
-                foreach ($parsed['urls'] as $item) {
-                    $url = UrlNormalizer::normalize($item['url']);
-                    $hash = UrlNormalizer::getHash($url);
-                    if (!isset($visitedUrls[$hash])) {
-                        $queue[] = ['url' => $url, 'depth' => 1];
-                        $crawl->increment('pages_discovered');
-                    }
-                }
-            }
         } catch (\Throwable $e) {
-            // Sitemap fetch error ignored
+            return []; // Missing or unreachable sitemap is not fatal
         }
+        if ($resp->statusCode !== 200) {
+            return [];
+        }
+
+        $parsed = SitemapParser::parse($resp->body);
+        $urls = [];
+        foreach ($parsed['urls'] as $item) {
+            $url = UrlNormalizer::normalize($item['url']);
+            if (UrlNormalizer::isInternal($url, $domain)) {
+                $urls[] = $url;
+            }
+            if (count($urls) >= $limit) {
+                return $urls;
+            }
+        }
+        foreach ($parsed['sub_sitemaps'] as $child) {
+            $urls = array_merge($urls, $this->collectSitemapUrls($child, $domain, $limit - count($urls), $seen, $level + 1));
+            if (count($urls) >= $limit) {
+                break;
+            }
+        }
+
+        return $urls;
+    }
+
+    protected function storeUnreachablePage(Crawl $crawl, Project $project, string $url, int $depth, string $error): int
+    {
+        return DB::transaction(function () use ($crawl, $project, $url, $depth, $error) {
+            $page = CrawledPage::create([
+                'crawl_id' => $crawl->id,
+                'project_id' => $project->id,
+                'workspace_id' => $project->workspace_id,
+                'url' => $url,
+                'url_hash' => UrlNormalizer::getHash($url),
+                'path' => parse_url($url, PHP_URL_PATH) ?: '/',
+                'status_code' => 0,
+                'is_indexable' => false,
+                'depth' => $depth,
+            ]);
+            SeoFinding::create([
+                'crawl_id' => $crawl->id,
+                'project_id' => $project->id,
+                'workspace_id' => $project->workspace_id,
+                'crawled_page_id' => $page->id,
+                'rule_code' => 'PAGE_UNREACHABLE',
+                'category' => 'crawlability',
+                'severity' => 'critical',
+                'title' => 'Sayfaya Erişilemedi',
+                'description' => 'Sayfa zaman aşımı, bağlantı veya güvenlik hatası nedeniyle yanıt vermedi. Arama motoru botları da aynı sorunu yaşayabilir.',
+                'evidence' => ['url' => $url, 'error' => mb_substr($error, 0, 300)],
+                'recommendation' => 'Sunucunun bu adrese zamanında yanıt verdiğini, DNS ve SSL ayarlarının doğru olduğunu kontrol edin.',
+            ]);
+
+            return $page->id;
+        });
     }
 
     public function pause(Crawl $crawl): void
