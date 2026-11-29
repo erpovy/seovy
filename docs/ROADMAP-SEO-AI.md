@@ -154,11 +154,19 @@ Tasarım ilkesi: **"Önce ne yapmalıyım?"** sorusuna 5 saniyede cevap. Mevcut 
 
 ## Faz 7 — Doğrulama
 
-- [ ] **7.1** `tests/Fixtures/` altına bilinen sorunlu HTML örnekleri (her yeni kural için 1 pozitif, 1 negatif).
-- [ ] **7.2** `AiVisibilityAuditor` için unit test: robots varyasyonları, llms.txt geçerli/geçersiz, schema eksik alan, puan bileşenleri.
-- [ ] **7.3** Feature test: crawl tamamlanınca AI denetimi kuyruğa düşüyor, sonuç başka workspace'ten okunamıyor.
+- [x] **7.1** `tests/Fixtures/` altına bilinen sorunlu HTML örnekleri (her yeni kural için 1 pozitif, 1 negatif).
+- [x] **7.2** `AiVisibilityAuditor` için unit test: robots varyasyonları, llms.txt geçerli/geçersiz, schema eksik alan, puan bileşenleri.
+- [x] **7.3** Feature test: crawl tamamlanınca AI denetimi kuyruğa düşüyor, sonuç başka workspace'ten okunamıyor.
 - [ ] **7.4** Gerçek 3 site üzerinde (küçük kurumsal, blog, e-ticaret) manuel karşılaştırma: Seovy bulguları vs Screaming Frog / Lighthouse; farklar `docs/validation.md`'ye.
-- [ ] **7.5** `php artisan test`, `npm run build`, `vendor/bin/pint --test` yeşil.
+- [x] **7.5** `php artisan test`, `npm run build`, `vendor/bin/pint --test` yeşil.
+
+
+> **Faz 7 notu:**
+> - **7.1:** Her yeni sayfa kuralı için `tests/Fixtures/rules/RULE.positive|negative.html` dosyaları eklendi ve `RuleFixturesTest` ile çalıştırılıyor.
+> - **7.2:** `AiVisibilityAuditorTest` şunları test ediyor: robots varyasyonları (yalnızca eğitim botunun engellenmesi, wildcard, 5xx, 404), llms.txt formatı ve kırık link kontrolü, eksik varlık şeması, bileşen puanlarının toplamı.
+> - **7.3:** AI denetimi, kuyruktaki tarama işinin (`ProcessCrawlJob`) sonunda çalışıyor; `SiteWideCrawlTest` bunu doğruluyor. "Yeniden denetle" `RunAiVisibilityAuditJob` işini kuyruğa atıyor. Başka çalışma alanından gelen istek 404 alıyor; denetim kaydı da workspace filtresiyle gizleniyor.
+> - **7.4 açık:** Gerçek sitelerde Screaming Frog ve Lighthouse karşılaştırmasını insan yapmalı. Prosedür ve tablo `docs/validation.md` dosyasında.
+> - **7.5:** Pint repo genelinde ayrı bir style commit'iyle uygulandı.
 
 ---
 
