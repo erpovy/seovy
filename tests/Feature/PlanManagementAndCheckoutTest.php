@@ -18,7 +18,9 @@ class PlanManagementAndCheckoutTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $regularUser;
+
     protected Workspace $workspace;
 
     protected function setUp(): void

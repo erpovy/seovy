@@ -27,7 +27,7 @@ class SitemapParser
                     foreach ($xml->sitemap as $sitemap) {
                         if (isset($sitemap->loc)) {
                             $loc = trim((string) $sitemap->loc);
-                            if (!empty($loc)) {
+                            if (! empty($loc)) {
                                 $subSitemaps[] = $loc;
                             }
                         }
@@ -38,7 +38,7 @@ class SitemapParser
                     foreach ($xml->url as $entry) {
                         if (isset($entry->loc)) {
                             $loc = trim((string) $entry->loc);
-                            if (!empty($loc)) {
+                            if (! empty($loc)) {
                                 $urls[] = [
                                     'url' => $loc,
                                     'lastmod' => isset($entry->lastmod) ? (string) $entry->lastmod : null,

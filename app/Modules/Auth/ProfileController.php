@@ -41,7 +41,7 @@ class ProfileController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'is_platform_admin' => $user->is_platform_admin,
-                'two_factor_enabled' => !empty($user->two_factor_confirmed_at),
+                'two_factor_enabled' => ! empty($user->two_factor_confirmed_at),
             ],
             'sessions' => $sessions,
         ]);
@@ -53,7 +53,7 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
         ]);
 
         $user->fill($validated);

@@ -25,7 +25,7 @@ class SiteAuditorTest extends TestCase
         ];
         $redirects = [$h('https://s.test/old') => $h('https://s.test/d')];
 
-        $result = (new SiteAuditor())->audit($pages, [], $redirects, [], false);
+        $result = (new SiteAuditor)->audit($pages, [], $redirects, [], false);
         $codes = array_map(fn ($i) => $i['finding']['rule_code'].' '.$pages[$i['page']]['url'], $result['findings']);
         sort($codes);
 

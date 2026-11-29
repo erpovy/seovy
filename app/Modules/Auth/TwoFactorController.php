@@ -16,7 +16,7 @@ class TwoFactorController extends Controller
 
         // Generate base32 secret and recovery codes
         $secret = strtoupper(Str::random(16));
-        $recoveryCodes = collect(range(1, 8))->map(fn () => Str::random(10) . '-' . Str::random(10))->all();
+        $recoveryCodes = collect(range(1, 8))->map(fn () => Str::random(10).'-'.Str::random(10))->all();
 
         $user->two_factor_secret = encrypt($secret);
         $user->two_factor_recovery_codes = encrypt(json_encode($recoveryCodes));

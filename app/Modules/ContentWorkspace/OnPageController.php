@@ -5,6 +5,7 @@ namespace App\Modules\ContentWorkspace;
 use App\Http\Controllers\Controller;
 use App\Models\CrawledPage;
 use App\Models\Project;
+use App\Modules\Analyzer\InternalLinkSuggester;
 use App\Modules\Analyzer\SeoRuleEngine;
 use App\Modules\Crawler\SafeHttpClient;
 use Illuminate\Http\Request;
@@ -31,8 +32,13 @@ class OnPageController extends Controller
 
             if ($page) {
                 $findings = $page->findings()->get();
-                // Internal link suggestions stay empty until a content-based matcher exists (ROADMAP 3.4);
-                // listing arbitrary pages as "related" was misleading.
+                $candidates = CrawledPage::where('crawl_id', $latestCrawl->id)
+                    ->where('status_code', 200)
+                    ->whereKeyNot($page->id)
+                    ->select(['id', 'url', 'title', 'text_excerpt', 'internal_anchors', 'status_code', 'inlinks_count'])
+                    ->lazy(200)
+                    ->map(fn (CrawledPage $candidate) => $candidate->toArray());
+                $internalLinkSuggestions = InternalLinkSuggester::suggest($page->only(['url', 'title', 'h1_tags']), $candidates);
             }
         }
 

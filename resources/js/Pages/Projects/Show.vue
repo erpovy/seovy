@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ProjectOverviewPanel from '@/Components/ProjectOverviewPanel.vue';
 import {
     Globe,
     ShieldCheck,
@@ -29,6 +30,7 @@ const props = defineProps<{
     crawls: Array<any>;
     latestCrawl: any;
     findingsSummary: any;
+    overview: any | null;
     canManage: boolean;
 }>();
 
@@ -242,8 +244,11 @@ const verifyOwnership = () => {
                 </Link>
             </div>
 
-            <!-- Latest Crawl Deep Summary -->
-            <div v-if="latestCrawl" class="space-y-6">
+            <!-- Overview: headline scores, category trends, priority matrix (needs a completed crawl) -->
+            <ProjectOverviewPanel v-if="overview" :overview="overview" :project-id="project.id" :can-manage="canManage" />
+
+            <!-- Latest Crawl Deep Summary (until the first crawl completes) -->
+            <div v-else-if="latestCrawl" class="space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <!-- Health Score Dial Card -->
                     <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 flex flex-col justify-between">

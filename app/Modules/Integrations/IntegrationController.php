@@ -18,7 +18,7 @@ class IntegrationController extends Controller
 
         $integrations = $project->integrations()->get()->keyBy('type');
 
-        $pageSpeedService = new PageSpeedService();
+        $pageSpeedService = new PageSpeedService;
 
         return Inertia::render('Integrations/Index', [
             'project' => $project,
@@ -36,7 +36,7 @@ class IntegrationController extends Controller
         Gate::authorize('update', $project);
 
         $url = $request->input('url', $project->start_url);
-        $service = new PageSpeedService();
+        $service = new PageSpeedService;
         $result = $service->audit($url);
 
         // Store result in integrations table

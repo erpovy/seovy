@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import AiAssistPanel from '@/Components/AiAssistPanel.vue';
+import PageInsights from '@/Components/PageInsights.vue';
 import {
     FileText,
     Search,
@@ -258,6 +260,11 @@ const runLiveAnalysis = async () => {
                         {{ $t('onpage.empty_keyword_prompt') }}
                     </div>
 
+                    <!-- AI FAQ draft for a crawled page -->
+                    <div v-if="page?.id" class="pt-2">
+                        <AiAssistPanel :endpoint="`/projects/${project.id}/ai-assist/pages/${page.id}/faq`" :label="$t('ai_assist.page_faq')" />
+                    </div>
+
                     <!-- Internal Linking Suggestions -->
                     <div class="space-y-3 pt-2">
                         <div class="flex items-center space-x-2 text-xs font-semibold text-slate-300 uppercase tracking-wider">
@@ -273,20 +280,26 @@ const runLiveAnalysis = async () => {
                             <div
                                 v-for="(suggestion, idx) in internalLinkSuggestions"
                                 :key="idx"
-                                class="p-3 rounded-xl bg-slate-950/60 border border-slate-850 text-xs flex items-center justify-between"
+                                class="p-3 rounded-xl bg-slate-950/60 border border-slate-850 text-xs space-y-1.5"
                             >
-                                <div class="truncate mr-2">
-                                    <div class="font-semibold text-white truncate">{{ suggestion.title || 'Untitled Page' }}</div>
-                                    <div class="text-[11px] text-slate-500 truncate">{{ suggestion.url }}</div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="font-semibold text-white truncate">{{ suggestion.title || 'Untitled Page' }}</div>
+                                        <a :href="suggestion.url" target="_blank" rel="noopener" class="block text-[11px] text-slate-500 truncate hover:text-cyan-400">{{ suggestion.url }}</a>
+                                    </div>
+                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 shrink-0" :title="$t('onpage.internal_link_badge')">
+                                        “{{ suggestion.matched_phrase }}”
+                                    </span>
                                 </div>
-                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 shrink-0">
-                                    {{ $t('onpage.internal_link_badge') }}
-                                </span>
+                                <p v-if="suggestion.snippet" class="text-[11px] text-slate-400 leading-relaxed">{{ suggestion.snippet }}</p>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Social preview, heading outline, AI signals -->
+            <PageInsights v-if="livePage" :page="livePage" />
         </div>
     </AppLayout>
 </template>

@@ -17,12 +17,12 @@ class SerpApiProvider implements SerpProviderInterface
 
     public function isConfigured(): bool
     {
-        return !empty($this->apiKey);
+        return ! empty($this->apiKey);
     }
 
     public function checkRankings(string $domain, array $keywords, string $country = 'TR', string $language = 'tr'): array
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return [];
         }
 
@@ -34,7 +34,9 @@ class SerpApiProvider implements SerpProviderInterface
 
         foreach ($keywords as $kw) {
             $kwText = trim($kw);
-            if (empty($kwText)) continue;
+            if (empty($kwText)) {
+                continue;
+            }
 
             try {
                 $response = Http::timeout(20)->get('https://serpapi.com/search.json', [
@@ -74,7 +76,7 @@ class SerpApiProvider implements SerpProviderInterface
                     ];
                 }
             } catch (\Throwable $e) {
-                Log::error("SerpApi Provider error: " . $e->getMessage());
+                Log::error('SerpApi Provider error: '.$e->getMessage());
                 $results[$kwText] = [
                     'position' => null,
                     'search_volume' => null,

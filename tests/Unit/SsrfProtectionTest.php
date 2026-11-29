@@ -59,7 +59,7 @@ class SsrfProtectionTest extends TestCase
         $this->assertSame('93.184.216.34:443:93.184.216.34', SafeHttpClient::pinnedResolveEntry('https://93.184.216.34/'));
         $this->assertSame('2606:4700::1111:8080:[2606:4700::1111]', SafeHttpClient::pinnedResolveEntry('http://[2606:4700::1111]:8080/'));
 
-        $this->expectException(\Exception::class);
+        $this->expectException(Exception::class);
         SafeHttpClient::pinnedResolveEntry('http://10.0.0.5/');
     }
 }

@@ -2,6 +2,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import AiAssistPanel from '@/Components/AiAssistPanel.vue';
+import ScoreBreakdown from '@/Components/Crawls/ScoreBreakdown.vue';
+import IssueGroupsList from '@/Components/Crawls/IssueGroupsList.vue';
 import {
     Activity,
     AlertCircle,
@@ -59,10 +62,39 @@ const props = defineProps<{
         category?: string;
         search?: string;
         status_code?: number;
+        rule_code?: string;
+    };
+    issueGroups: Array<{
+        rule_code: string;
+        category: string;
+        title: string;
+        severity: 'critical' | 'warning' | 'notice';
+        impact: number;
+        effort: number;
+        quadrant: 'quick_win' | 'major' | 'fill_in' | 'later';
+        affected_pages_count: number;
+        findings_count: number;
+        finding_id: number;
+        sample_urls: string[];
+    }>;
+    scoreWeights: {
+        severity: Record<string, number>;
+        category: Record<string, number>;
     };
 }>();
 
-const activeTab = ref<'findings' | 'pages'>('findings');
+// Grouped view is the default; a filtered request (rule, severity, search) lands on the detailed list
+const hasListFilter = !!(props.filters.rule_code || props.filters.severity || props.filters.search || props.filters.category);
+const activeTab = ref<'groups' | 'findings' | 'pages'>(hasListFilter ? 'findings' : 'groups');
+const categoryScores = computed<Record<string, number>>(() => props.crawl.summary?.category_scores ?? {});
+
+const filterRule = (ruleCode?: string) => {
+    router.get(
+        `/projects/${props.project.id}/crawls/${props.crawl.id}`,
+        { rule_code: ruleCode || undefined },
+        { preserveState: false, replace: true }
+    );
+};
 const currentStatus = ref(props.crawl.status);
 const pagesCrawled = ref(props.crawl.pages_crawled);
 const healthScore = ref(props.crawl.health_score);
@@ -139,6 +171,7 @@ const applyFilters = (newSeverity?: string) => {
         {
             severity: severityVal || undefined,
             category: props.filters.category || undefined,
+            rule_code: props.filters.rule_code || undefined,
             search: searchQuery.value.trim() || undefined,
         },
         {
@@ -345,8 +378,18 @@ const formatEvidenceSummary = (finding: any) => {
                 </div>
             </div>
 
+            <!-- Category score breakdown and formula -->
+            <ScoreBreakdown :scores="categoryScores" :weights="scoreWeights" />
+
             <!-- View Mode Switcher Tabs (Findings vs Pages) -->
             <div class="flex items-center space-x-3 border-b border-slate-800 pb-3">
+                <button
+                    @click="activeTab = 'groups'"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
+                    :class="activeTab === 'groups' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white bg-slate-900/60'"
+                >
+                    {{ t('crawls.tab_groups') }} ({{ issueGroups.length }})
+                </button>
                 <button
                     @click="activeTab = 'findings'"
                     class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
@@ -363,8 +406,18 @@ const formatEvidenceSummary = (finding: any) => {
                 </button>
             </div>
 
+            <!-- Issue Groups Tab: one row per rule, worst first -->
+            <IssueGroupsList v-if="activeTab === 'groups'" :groups="issueGroups" @select="filterRule" />
+
             <!-- Findings View Tab -->
             <div v-if="activeTab === 'findings'" class="space-y-4">
+                <div v-if="filters.rule_code" class="flex items-center gap-2 text-xs">
+                    <span class="text-slate-400">{{ t('crawls.filter_rule') }}:</span>
+                    <span class="font-mono text-white">{{ filters.rule_code }}</span>
+                    <button type="button" @click="filterRule()" class="flex items-center gap-1 text-slate-400 hover:text-white">
+                        <X class="w-3.5 h-3.5" /> {{ t('crawls.clear_rule_filter') }}
+                    </button>
+                </div>
                 <!-- Search and Filters Bar -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/40 p-3 rounded-2xl border border-slate-800/80">
                     <!-- Severity Filter Pills -->
@@ -799,6 +852,14 @@ const formatEvidenceSummary = (finding: any) => {
                             {{ selectedFinding.recommendation }}
                         </div>
                     </div>
+
+                    <!-- AI fix draft: page-level findings only -->
+                    <AiAssistPanel
+                        v-if="selectedFinding.crawled_page_id"
+                        :key="selectedFinding.id"
+                        :endpoint="`/projects/${project.id}/ai-assist/findings/${selectedFinding.id}/fix`"
+                        :label="t('ai_assist.finding_fix')"
+                    />
                 </div>
 
                 <!-- Modal Footer -->

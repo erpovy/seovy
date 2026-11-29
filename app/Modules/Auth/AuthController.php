@@ -35,7 +35,7 @@ class AuthController extends Controller
             $user = Auth::user();
 
             // Ensure user has a current workspace
-            if (!$user->current_workspace_id) {
+            if (! $user->current_workspace_id) {
                 $firstWorkspace = $user->workspaces()->first();
                 if ($firstWorkspace) {
                     $user->current_workspace_id = $firstWorkspace->id;
@@ -73,10 +73,10 @@ class AuthController extends Controller
         ]);
 
         // Automatically create a personal workspace for the new user
-        $workspaceName = $request->name . ' Çalışma Alanı';
+        $workspaceName = $request->name.' Çalışma Alanı';
         $workspace = Workspace::create([
             'name' => $workspaceName,
-            'slug' => Str::slug($workspaceName) . '-' . Str::random(5),
+            'slug' => Str::slug($workspaceName).'-'.Str::random(5),
             'owner_id' => $user->id,
             'personal_team' => true,
             'is_active' => true,

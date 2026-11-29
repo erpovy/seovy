@@ -21,7 +21,7 @@ class MockSerpProvider implements SerpProviderInterface
             $results[$kw] = [
                 'position' => $dummyPositions[$idx % count($dummyPositions)],
                 'search_volume' => 1200,
-                'url' => "https://{$domain}/test-page-" . ($idx + 1),
+                'url' => "https://{$domain}/test-page-".($idx + 1),
             ];
         }
 

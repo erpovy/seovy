@@ -5,9 +5,9 @@ namespace App\Modules\Project;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Project;
-use App\Models\Subscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -28,7 +28,7 @@ class ProjectController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('domain', 'like', "%{$search}%");
+                    ->orWhere('domain', 'like', "%{$search}%");
             });
         }
 
@@ -99,7 +99,7 @@ class ProjectController extends Controller
             'target_language' => strtolower($validated['target_language']),
             'timezone' => $validated['timezone'],
             'crawl_settings' => $validated['crawl_settings'] ?? [],
-            'verification_token' => 'seovy-site-verification=' . Str::random(32),
+            'verification_token' => 'seovy-site-verification='.Str::random(32),
         ]);
 
         AuditLog::log('project.created', 'Project', $project->id, [
@@ -138,6 +138,7 @@ class ProjectController extends Controller
             'crawls' => $crawls,
             'latestCrawl' => $latestCrawl,
             'findingsSummary' => $findingsSummary,
+            'overview' => ProjectOverview::build($project),
             'canManage' => $request->user()->hasRole($project->workspace, ['owner', 'admin', 'specialist']),
         ]);
     }
@@ -170,7 +171,7 @@ class ProjectController extends Controller
             'is_archived' => ['nullable', 'boolean'],
         ]);
 
-        if (!empty($validated['start_url'])) {
+        if (! empty($validated['start_url'])) {
             $domain = parse_url($validated['start_url'], PHP_URL_HOST);
             $validated['domain'] = strtolower($domain);
         }
@@ -219,9 +220,9 @@ class ProjectController extends Controller
         }
 
         // If not verified by DNS, check HTML Meta tag on homepage
-        if (!$verified) {
+        if (! $verified) {
             try {
-                $response = \Illuminate\Support\Facades\Http::timeout(10)
+                $response = Http::timeout(10)
                     ->withHeaders([
                         'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SeovyVerification/1.0',
                     ])
@@ -354,7 +355,7 @@ PHP;
         $zipFileName = "seovy-connector-{$project->domain}.zip";
         $tempZipPath = tempnam(sys_get_temp_dir(), 'seovy_wp_');
 
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         if ($zip->open($tempZipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
             $zip->addFromString('seovy-connector/seovy-connector.php', $pluginContent);
             $zip->close();

@@ -45,6 +45,7 @@ class CrawledPage extends Model
         'text_excerpt',
         'internal_anchors',
         'jsonld',
+        'ai_signals',
     ];
 
     protected $casts = [
@@ -55,6 +56,7 @@ class CrawledPage extends Model
         'images' => 'array',
         'internal_anchors' => 'array',
         'jsonld' => 'array',
+        'ai_signals' => 'array',
         'h1_tags' => 'array',
         'schema_types' => 'array',
         'raw_headers' => 'array',

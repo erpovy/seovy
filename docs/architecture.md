@@ -46,3 +46,42 @@ app/
 | Rapor PDF / CSV İndirme | ✓ | ✓ | ✓ | ✓ |
 
 Platform Yöneticisi (`is_platform_admin = true`) rolü ise çalışma alanı rollerinden tamamen ayrı olup tüm sistemi denetleme ve platform genelinde yönetim yetkisine sahiptir.
+
+## 4. Sağlık Puanı (Health Score) Formülü
+
+Kaynak: `app/Modules/Analyzer/HealthScore.php`. Tarama sayfasındaki "Puan nasıl hesaplandı?" paneli aynı ağırlıkları gösterir.
+
+1. Her bulgu bir kategoriye aittir. Kategoriler: crawlability, indexability, meta, content, links, performance, security.
+2. Aynı sayfadaki aynı kural bir kez sayılır. Örneğin bir sayfadaki 10 boş çapa metni tek sorundur. Sayılan değer o kuralın en ağır severity puanıdır:
+   - kritik = 10
+   - uyarı = 4
+   - bilgi = 1
+3. Kategori puanı şöyle hesaplanır:
+   - `ceza = toplam puan ÷ (taranan sayfa × 10)`
+   - `kategori puanı = 100 × (1 − min(1, ceza))`
+
+   Örnek: her sayfada bir kritik sorun olan kategori 0 alır. Her sayfada bir uyarı varsa 60, her sayfada bir bilgi varsa 90 alır.
+4. Genel puan, kategori puanlarının ağırlıklı ortalamasıdır. Ağırlıklar:
+   - crawlability 20
+   - indexability 20
+   - meta 15
+   - content 15
+   - links 10
+   - performance 10
+   - security 10
+   - ai 10
+5. `ai` kategorisinin puanı, o taramanın AI görünürlük denetimi puanıdır. AI bulguları site düzeyinde olduğu için sayfa formülü burada uygulanmaz. Taramanın AI denetimi yoksa `ai` kategorisi genel puana katılmaz.
+
+Kategori puanları `crawls.summary.category_scores` alanında saklanır.
+
+## 5. AI Görünürlük Puanı
+
+Kaynak: `app/Modules/AiSeo/AiScore.php`. Bu kodu `AiVisibilityAuditor` çalıştırır. Denetim iki durumda çalışır: her taramanın sonunda otomatik olarak ve "Yeniden denetle" ile kuyrukta. Sonuç `ai_visibility_audits` tablosuna yazılır.
+
+- **Puan yapısı:** Taban puan yok. Puan 5 bileşenden oluşur ve her bileşen 20 puandır: Erişim, Anlaşılabilirlik, Alıntılanabilirlik, Güvenilirlik, Keşfedilebilirlik.
+- **Kontroller:** Her puan adı konmuş bir kontrolden gelir. Kaybedilen her puanın bir gerekçesi ve bir düzeltme önerisi vardır. Arayüzde her bileşen için en çok puan kaybettiren 3 neden gösterilir.
+- **Hedef oranlar:** Oran kontrollerinin bir hedefi var. Örneğin soru başlığında hedef sayfaların %30'udur ve hedefe ulaşan tam puan alır.
+- **Bulgulara dönüşen kontroller:** Puanının yarısından azını alan kontrol, `category = 'ai'` olan site düzeyinde bir bulguya dönüşür. Yeniden denetimde bu bulgular yerinde güncellenir. Çözülen bulgular silinir.
+- **AI botları:** `config/ai_bots.php` dosyasında iki grup var:
+  - **search:** Bu botları engellemek puan kaybettirir.
+  - **training:** Bu grup puanı hiç etkilemez.

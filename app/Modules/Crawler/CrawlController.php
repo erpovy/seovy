@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ProcessCrawlJob;
 use App\Models\Crawl;
 use App\Models\Project;
-use App\Models\SeoFinding;
+use App\Modules\Analyzer\HealthScore;
+use App\Modules\Analyzer\IssueGroups;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -33,6 +34,7 @@ class CrawlController extends Controller
         if ($stuckPending && config('queue.default') === 'sync') {
             // Immediately execute the pending crawl directly
             $this->crawlService->executeCrawl($stuckPending);
+
             return redirect()->route('crawls.show', [$project->id, $stuckPending->id])
                 ->with('success', 'Bekleyen tarama tamamlandı.');
         }
@@ -77,6 +79,7 @@ class CrawlController extends Controller
     public function show(Request $request, Project $project, Crawl $crawl)
     {
         Gate::authorize('view', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
 
         $crawl->loadCount(['pages', 'findings']);
 
@@ -94,16 +97,20 @@ class CrawlController extends Controller
             $findingsQuery->where('category', $request->category);
         }
 
+        if ($request->filled('rule_code')) {
+            $findingsQuery->where('rule_code', $request->rule_code);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $findingsQuery->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('rule_code', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhereHas('page', function ($pq) use ($search) {
-                      $pq->where('url', 'like', "%{$search}%")
-                         ->orWhere('title', 'like', "%{$search}%");
-                  });
+                    ->orWhere('rule_code', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhereHas('page', function ($pq) use ($search) {
+                        $pq->where('url', 'like', "%{$search}%")
+                            ->orWhere('title', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -129,7 +136,9 @@ class CrawlController extends Controller
             'findings' => $findings,
             'pages' => $pages,
             'severityCounts' => $severityCounts,
-            'filters' => $request->only(['severity', 'category', 'search', 'status_code']),
+            'issueGroups' => IssueGroups::forCrawl($crawl),
+            'scoreWeights' => ['severity' => HealthScore::SEVERITY_WEIGHTS, 'category' => HealthScore::CATEGORY_WEIGHTS],
+            'filters' => $request->only(['severity', 'category', 'search', 'status_code', 'rule_code']),
         ]);
     }
 
@@ -139,6 +148,7 @@ class CrawlController extends Controller
     public function status(Project $project, Crawl $crawl)
     {
         Gate::authorize('view', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
 
         return response()->json([
             'status' => $crawl->status,
@@ -153,6 +163,7 @@ class CrawlController extends Controller
     public function pause(Project $project, Crawl $crawl)
     {
         Gate::authorize('crawl', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
 
         $this->crawlService->pause($crawl);
 
@@ -162,6 +173,7 @@ class CrawlController extends Controller
     public function cancel(Project $project, Crawl $crawl)
     {
         Gate::authorize('crawl', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
 
         $this->crawlService->cancel($crawl);
 
