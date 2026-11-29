@@ -45,10 +45,13 @@
 
 ## Faz 2 — Veri modeli genişletme
 
-- [ ] **2.1** Yeni migration: `crawled_pages`'e ekle:
-  `headings` (json: `{h2:[…],h3:[…]…}`), `og_tags` (json), `twitter_tags` (json), `hreflang` (json), `meta_viewport` (string), `images` (json, ilk 50: src, alt, width, height), `text_excerpt` (text, ilk ~2000 karakter temiz metin), `internal_anchors` (json, ilk 100: url, anchor, rel), `jsonld` (json, ham parse edilmiş bloklar, boyut sınırlı), `ai_signals` (json, Faz 4.3).
-- [ ] **2.2** Yeni tablo `ai_visibility_audits`: `project_id, workspace_id, crawl_id nullable, score, breakdown(json), bots(json), llms_txt(json), schema(json), content(json), created_at`. Model + policy (workspace izolasyonu, `WorkspaceIsolationTest`'e ekle).
-- [ ] **2.3** `seo_findings`'e `impact` (1-5) ve `effort` (1-5) sütunları; kural tanımında sabit değerlerle doldurulur (öncelik matrisi için).
+- [x] **2.1** Yeni migration: `crawled_pages`'e ekle:
+  `headings` (json: `{h2:[…],h3:[…]…}`), `og_tags` (json), `twitter_tags` (json), `hreflang` (json), `meta_viewport` (string), `images` (json, ilk 50: src, alt, width, height), `text_excerpt` (text, ilk ~2000 karakter temiz metin), `internal_anchors` (json, ilk 100: url, anchor, rel), `jsonld` (json, ham parse edilmiş bloklar, boyut sınırlı).
+  _Yapıldı: `app/Modules/Analyzer/PageExtractor.php` çıkarıyor, `SeoRuleEngine` `page_data`'ya ekliyor. `ai_signals` sütunu Faz 4.3'e ertelendi (sinyaller orada tanımlanacak)._
+- [x] **2.2** Yeni tablo `ai_visibility_audits`: `project_id, workspace_id, crawl_id nullable, score, breakdown(json), bots(json), llms_txt(json), schema(json), content(json), created_at`.
+  _Yapıldı: migration + `App\Models\AiVisibilityAudit` (`BelongsToWorkspace` kapsamı) + `Project::aiVisibilityAudits()`. Policy ve izolasyon testi, tabloyu okuyan route'la birlikte Faz 4.1'de eklenecek._
+- [x] **2.3** `seo_findings`'e `impact` (1-5) ve `effort` (1-5) sütunları; kural tanımında sabit değerlerle doldurulur (öncelik matrisi için).
+  _Yapıldı: katalog `app/Modules/Analyzer/RulePriority.php`; `SeoFinding` `creating` olayı her kayıt yolunda doldurur. Yeni kural eklerken kataloğa da ekleyin (yoksa severity'den varsayılan gelir)._
 
 ## Faz 3 — SEO analiz motorunu derinleştirme
 

@@ -79,5 +79,11 @@ class SiteWideCrawlTest extends TestCase
         $broken = SeoFinding::where('crawl_id', $crawl->id)->where('rule_code', 'BROKEN_INTERNAL_LINK')->first();
         $this->assertEqualsCanonicalizing([404, 0], array_column($broken->evidence['broken_links'], 'status_code'));
         $this->assertSame(1, CrawledPage::where('crawl_id', $crawl->id)->where('url', 'https://site.test/a')->value('inlinks_count'), 'two links resolving to /a from one page count once');
+
+        // Every creation path (page rule, site-wide rule, unreachable page) is prioritized from RulePriority
+        $priorities = SeoFinding::where('crawl_id', $crawl->id)->get()->mapWithKeys(fn ($f) => [$f->rule_code => [$f->impact, $f->effort]]);
+        $this->assertSame([5, 3], $priorities['PAGE_UNREACHABLE']);
+        $this->assertSame([4, 2], $priorities['BROKEN_INTERNAL_LINK']);
+        $this->assertSame([4, 2], $priorities['DUPLICATE_TITLE']);
     }
 }

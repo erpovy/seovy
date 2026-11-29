@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CrawledPage extends Model
 {
-    use HasFactory, BelongsToWorkspace;
+    use BelongsToWorkspace, HasFactory;
 
     protected $fillable = [
         'crawl_id',
@@ -36,9 +36,25 @@ class CrawledPage extends Model
         'schema_types',
         'raw_headers',
         'content_hash',
+        'headings',
+        'og_tags',
+        'twitter_tags',
+        'hreflang',
+        'meta_viewport',
+        'images',
+        'text_excerpt',
+        'internal_anchors',
+        'jsonld',
     ];
 
     protected $casts = [
+        'headings' => 'array',
+        'og_tags' => 'array',
+        'twitter_tags' => 'array',
+        'hreflang' => 'array',
+        'images' => 'array',
+        'internal_anchors' => 'array',
+        'jsonld' => 'array',
         'h1_tags' => 'array',
         'schema_types' => 'array',
         'raw_headers' => 'array',
