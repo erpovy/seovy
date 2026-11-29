@@ -5,7 +5,9 @@ namespace App\Modules\Crawler;
 class RobotsParser
 {
     protected array $rules = [];
+
     protected array $sitemaps = [];
+
     protected ?int $crawlDelay = null;
 
     public function __construct(string $robotsTxtContent = '')
@@ -15,13 +17,14 @@ class RobotsParser
 
     public function parse(string $content): void
     {
-        $lines = explode("\n", str_replace("\r", "", $content));
+        $lines = explode("\n", str_replace("\r", '', $content));
         $currentUserAgents = [];
+        $lastWasUserAgent = false;
 
         foreach ($lines as $line) {
             // Strip comments
             $line = trim(explode('#', $line)[0]);
-            if (empty($line) || !str_contains($line, ':')) {
+            if (empty($line) || ! str_contains($line, ':')) {
                 continue;
             }
 
@@ -29,9 +32,17 @@ class RobotsParser
             $directive = strtolower($directive);
 
             if ($directive === 'user-agent') {
-                $currentUserAgents = [strtolower($value)];
-            } elseif ($directive === 'sitemap') {
-                if (!empty($value)) {
+                // Consecutive User-agent lines share one rule group (RFC 9309)
+                $currentUserAgents = $lastWasUserAgent ? [...$currentUserAgents, strtolower($value)] : [strtolower($value)];
+                $this->rules[strtolower($value)] ??= [];
+                $lastWasUserAgent = true;
+
+                continue;
+            }
+            $lastWasUserAgent = false;
+
+            if ($directive === 'sitemap') {
+                if (! empty($value)) {
                     $this->sitemaps[] = $value;
                 }
             } elseif (in_array($directive, ['disallow', 'allow', 'crawl-delay'])) {
@@ -70,10 +81,7 @@ class RobotsParser
         foreach ($agentRules as $rule) {
             $rulePath = $rule['path'];
             if (empty($rulePath)) {
-                // Empty disallow means everything allowed
-                if ($rule['type'] === 'disallow') {
-                    return true;
-                }
+                // Empty disallow matches nothing
                 continue;
             }
 
@@ -84,7 +92,7 @@ class RobotsParser
                 preg_quote($rulePath, '#')
             );
 
-            if (preg_match('#^' . $pattern . '#', $path)) {
+            if (preg_match('#^'.$pattern.'#', $path)) {
                 if (strlen($rulePath) > $matchedLength) {
                     $matchedLength = strlen($rulePath);
                     $matchedRule = $rule;
@@ -97,6 +105,14 @@ class RobotsParser
         }
 
         return true;
+    }
+
+    /**
+     * Whether robots.txt has its own group for this agent (otherwise it inherits '*').
+     */
+    public function hasGroup(string $userAgent): bool
+    {
+        return array_key_exists(strtolower($userAgent), $this->rules);
     }
 
     public function getSitemaps(): array

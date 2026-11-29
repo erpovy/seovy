@@ -4,14 +4,20 @@ namespace App\Modules\AiSeo;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Modules\Crawler\RobotsParser;
 use App\Modules\Crawler\SafeHttpClient;
+use App\Modules\Crawler\SafeHttpResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class AiSeoController extends Controller
 {
+    private const FETCH_TIMEOUT = 6;
+
+    private const FETCH_MAX_BYTES = 1048576;
+
     public function show(Request $request, Project $project)
     {
         Gate::authorize('view', $project);
@@ -31,52 +37,34 @@ class AiSeoController extends Controller
             'cohere-ai' => ['name' => 'Cohere LLM', 'company' => 'Cohere', 'status' => 'unknown'],
         ];
 
+        $client = new SafeHttpClient(self::FETCH_TIMEOUT, self::FETCH_MAX_BYTES, 'SeovyAiAudit/1.0');
+        $baseUrl = "{$scheme}://{$domain}";
+
         $robotsContent = '';
-        try {
-            $robotsUrl = "{$scheme}://{$domain}/robots.txt";
-            $res = Http::timeout(6)->withHeaders(['User-Agent' => 'SeovyAiAudit/1.0'])->get($robotsUrl);
-            if ($res->successful()) {
-                $robotsContent = $res->body();
-                foreach ($aiBots as $botKey => &$botVal) {
-                    if (preg_match('/User-agent:\s*' . preg_quote($botKey, '/') . '\s*\nDisallow:\s*\//i', $robotsContent)) {
-                        $botVal['status'] = 'blocked';
-                    } elseif (preg_match('/User-agent:\s*' . preg_quote($botKey, '/') . '/i', $robotsContent)) {
-                        $botVal['status'] = 'allowed';
-                    } else {
-                        // Inherits * rule
-                        if (preg_match('/User-agent:\s*\*\s*\nDisallow:\s*\//i', $robotsContent)) {
-                            $botVal['status'] = 'blocked_by_wildcard';
-                        } else {
-                            $botVal['status'] = 'allowed';
-                        }
-                    }
-                }
+        $robotsRes = $this->fetch($client, "{$baseUrl}/robots.txt");
+        // 4xx = no robots.txt = everything allowed; 5xx or unreachable = unknown (Google robots spec)
+        if ($robotsRes && $robotsRes->statusCode < 500) {
+            $robotsContent = $robotsRes->statusCode === 200 ? $robotsRes->body : '';
+            $robots = new RobotsParser($robotsContent);
+            foreach ($aiBots as $botKey => &$botVal) {
+                $botVal['status'] = match (true) {
+                    $robots->isAllowed("{$baseUrl}/", $botKey) => 'allowed',
+                    $robots->hasGroup($botKey) => 'blocked',
+                    default => 'blocked_by_wildcard',
+                };
             }
-        } catch (\Throwable $e) {
-            // robots.txt unreachable
+            unset($botVal);
         }
 
         // 2. llms.txt Standard Check
-        $llmsTxtFound = false;
-        $llmsFullTxtFound = false;
         $llmsContent = '';
-
-        try {
-            $llmsUrl = "{$scheme}://{$domain}/llms.txt";
-            $resTxt = Http::timeout(5)->get($llmsUrl);
-            if ($resTxt->successful() && strlen(trim($resTxt->body())) > 10) {
-                $llmsTxtFound = true;
-                $llmsContent = substr($resTxt->body(), 0, 1000);
-            }
-
-            $llmsFullUrl = "{$scheme}://{$domain}/llms-full.txt";
-            $resFull = Http::timeout(5)->get($llmsFullUrl);
-            if ($resFull->successful()) {
-                $llmsFullTxtFound = true;
-            }
-        } catch (\Throwable $e) {
-            // unreachable
+        $llmsRes = $this->fetch($client, "{$baseUrl}/llms.txt");
+        $llmsTxtFound = $llmsRes && $llmsRes->statusCode === 200 && strlen(trim($llmsRes->body)) > 10;
+        if ($llmsTxtFound) {
+            $llmsContent = substr($llmsRes->body, 0, 1000);
         }
+        $llmsFullRes = $this->fetch($client, "{$baseUrl}/llms-full.txt");
+        $llmsFullTxtFound = $llmsFullRes && $llmsFullRes->statusCode === 200;
 
         // 3. Schema & Knowledge Graph & FAQ Readiness from Latest Crawl
         $latestCrawl = $project->crawls()->where('status', 'completed')->latest()->first();
@@ -89,7 +77,7 @@ class AiSeoController extends Controller
         $orgTypes = [
             'organization', 'corporation', 'localbusiness', 'store', 'restaurant',
             'hotel', 'medicalorganization', 'educationalorganization', 'automotivebusiness',
-            'financialservice', 'professionalservice', 'onlinebusiness', 'company', 'brand'
+            'financialservice', 'professionalservice', 'onlinebusiness', 'company', 'brand',
         ];
         $faqTypes = ['faq', 'faqpage', 'qapage', 'question'];
 
@@ -102,7 +90,7 @@ class AiSeoController extends Controller
                     $pagesWithGoodWordCount++;
                 }
 
-                if (!empty($p->schema_types) && is_array($p->schema_types)) {
+                if (! empty($p->schema_types) && is_array($p->schema_types)) {
                     foreach ($p->schema_types as $st) {
                         $stLower = strtolower(trim($st));
                         $schemaTypesFound[$st] = ($schemaTypesFound[$st] ?? 0) + 1;
@@ -126,37 +114,33 @@ class AiSeoController extends Controller
         }
 
         // Live fallback: If crawl didn't find schemas, inspect live homepage HTML directly
-        if (!$hasOrgSchema || !$hasFaqSchema) {
-            try {
-                $homeRes = Http::timeout(4)->withHeaders(['User-Agent' => 'SeovyAiAudit/1.0'])->get($project->start_url);
-                if ($homeRes->successful()) {
-                    $html = $homeRes->body();
-                    $hasSchemaOrg = stripos($html, 'schema.org') !== false || stripos($html, '@type') !== false || stripos($html, 'itemtype') !== false;
+        if (! $hasOrgSchema || ! $hasFaqSchema) {
+            $homeRes = $this->fetch($client, $project->start_url);
+            if ($homeRes && $homeRes->statusCode === 200) {
+                $html = $homeRes->body;
+                $hasSchemaOrg = stripos($html, 'schema.org') !== false || stripos($html, '@type') !== false || stripos($html, 'itemtype') !== false;
 
-                    if ($hasSchemaOrg) {
-                        if (!$hasOrgSchema) {
-                            foreach ($orgTypes as $ot) {
-                                if (stripos($html, '"' . $ot . '"') !== false || stripos($html, '/' . $ot) !== false) {
-                                    $hasOrgSchema = true;
-                                    $schemaTypesFound['Organization (Live)'] = ($schemaTypesFound['Organization (Live)'] ?? 0) + 1;
-                                    break;
-                                }
+                if ($hasSchemaOrg) {
+                    if (! $hasOrgSchema) {
+                        foreach ($orgTypes as $ot) {
+                            if (stripos($html, '"'.$ot.'"') !== false || stripos($html, '/'.$ot) !== false) {
+                                $hasOrgSchema = true;
+                                $schemaTypesFound['Organization (Live)'] = ($schemaTypesFound['Organization (Live)'] ?? 0) + 1;
+                                break;
                             }
                         }
+                    }
 
-                        if (!$hasFaqSchema) {
-                            foreach ($faqTypes as $ft) {
-                                if (stripos($html, '"' . $ft . '"') !== false || stripos($html, '/' . $ft) !== false) {
-                                    $hasFaqSchema = true;
-                                    $schemaTypesFound['FAQPage (Live)'] = ($schemaTypesFound['FAQPage (Live)'] ?? 0) + 1;
-                                    break;
-                                }
+                    if (! $hasFaqSchema) {
+                        foreach ($faqTypes as $ft) {
+                            if (stripos($html, '"'.$ft.'"') !== false || stripos($html, '/'.$ft) !== false) {
+                                $hasFaqSchema = true;
+                                $schemaTypesFound['FAQPage (Live)'] = ($schemaTypesFound['FAQPage (Live)'] ?? 0) + 1;
+                                break;
                             }
                         }
                     }
                 }
-            } catch (\Throwable $e) {
-                // Ignore network timeouts
             }
         }
 
@@ -166,18 +150,30 @@ class AiSeoController extends Controller
         // Robots.txt AI Bot Permissions (+25 max)
         $allowedCount = 0;
         foreach ($aiBots as $bot) {
-            if ($bot['status'] === 'allowed') $allowedCount++;
+            if ($bot['status'] === 'allowed') {
+                $allowedCount++;
+            }
         }
         $aiScore += min(25, $allowedCount * 4);
 
         // llms.txt standard (+15 max)
-        if ($llmsTxtFound) $aiScore += 10;
-        if ($llmsFullTxtFound) $aiScore += 5;
+        if ($llmsTxtFound) {
+            $aiScore += 10;
+        }
+        if ($llmsFullTxtFound) {
+            $aiScore += 5;
+        }
 
         // Structured Schema Knowledge Graph (+15 max)
-        if (!empty($schemaTypesFound)) $aiScore += 8;
-        if ($hasFaqSchema) $aiScore += 4;
-        if ($hasOrgSchema) $aiScore += 3;
+        if (! empty($schemaTypesFound)) {
+            $aiScore += 8;
+        }
+        if ($hasFaqSchema) {
+            $aiScore += 4;
+        }
+        if ($hasOrgSchema) {
+            $aiScore += 3;
+        }
 
         // Content Depth for LLM Synthesis (+5)
         if ($totalPagesSampled > 0 && ($pagesWithGoodWordCount / $totalPagesSampled) >= 0.6) {
@@ -187,45 +183,45 @@ class AiSeoController extends Controller
         $aiScore = min(100, max(0, $aiScore));
 
         // 5. Build AI-Enhanced robots.txt preserving 100% of original content
-        $robotsFound = !empty(trim($robotsContent));
+        $robotsFound = ! empty(trim($robotsContent));
         $aiRobotsBlock = "# ==============================================================================\n"
-            . "# SEOVY - YAPAY ZEKA (GEO & LLM) BOT ERİŞİM İZİNLERİ\n"
-            . "# (Orijinal kurallarınız yukarıda aynen korunmuştur; bu blok AI bulunurluğunu artırır)\n"
-            . "# ==============================================================================\n\n"
-            . "# OpenAI ChatGPT & SearchGPT Arama İzinleri\n"
-            . "User-agent: GPTBot\n"
-            . "Allow: /\n\n"
-            . "User-agent: ChatGPT-User\n"
-            . "Allow: /\n\n"
-            . "# Google Gemini & Vertex AI İzinleri\n"
-            . "User-agent: Google-Extended\n"
-            . "Allow: /\n\n"
-            . "# Perplexity AI Arama Motoru\n"
-            . "User-agent: PerplexityBot\n"
-            . "Allow: /\n\n"
-            . "# Anthropic Claude & Claude Search\n"
-            . "User-agent: ClaudeBot\n"
-            . "Allow: /\n\n"
-            . "# Apple Intelligence & Siri Web Taraması\n"
-            . "User-agent: Applebot-Extended\n"
-            . "Allow: /\n\n"
-            . "# TikTok & ByteDance AI Modelleri\n"
-            . "User-agent: Bytespider\n"
-            . "Allow: /\n\n"
-            . "# Cohere AI Arama ve Çıkarım\n"
-            . "User-agent: cohere-ai\n"
-            . "Allow: /\n\n"
-            . "# LLM Standart Dosyası & Doğrudan İzin\n"
-            . "Allow: /llms.txt\n"
-            . "Allow: /llms-full.txt\n";
+            ."# SEOVY - YAPAY ZEKA (GEO & LLM) BOT ERİŞİM İZİNLERİ\n"
+            ."# (Orijinal kurallarınız yukarıda aynen korunmuştur; bu blok AI bulunurluğunu artırır)\n"
+            ."# ==============================================================================\n\n"
+            ."# OpenAI ChatGPT & SearchGPT Arama İzinleri\n"
+            ."User-agent: GPTBot\n"
+            ."Allow: /\n\n"
+            ."User-agent: ChatGPT-User\n"
+            ."Allow: /\n\n"
+            ."# Google Gemini & Vertex AI İzinleri\n"
+            ."User-agent: Google-Extended\n"
+            ."Allow: /\n\n"
+            ."# Perplexity AI Arama Motoru\n"
+            ."User-agent: PerplexityBot\n"
+            ."Allow: /\n\n"
+            ."# Anthropic Claude & Claude Search\n"
+            ."User-agent: ClaudeBot\n"
+            ."Allow: /\n\n"
+            ."# Apple Intelligence & Siri Web Taraması\n"
+            ."User-agent: Applebot-Extended\n"
+            ."Allow: /\n\n"
+            ."# TikTok & ByteDance AI Modelleri\n"
+            ."User-agent: Bytespider\n"
+            ."Allow: /\n\n"
+            ."# Cohere AI Arama ve Çıkarım\n"
+            ."User-agent: cohere-ai\n"
+            ."Allow: /\n\n"
+            ."# LLM Standart Dosyası & Doğrudan İzin\n"
+            ."Allow: /llms.txt\n"
+            ."Allow: /llms-full.txt\n";
 
-        if (!str_contains($robotsContent, 'sitemap.xml')) {
+        if (! str_contains($robotsContent, 'sitemap.xml')) {
             $aiRobotsBlock .= "Sitemap: {$scheme}://{$domain}/sitemap.xml\n";
         }
 
-        $mergedRobotsTxt = $robotsFound 
-            ? (trim($robotsContent) . "\n\n" . $aiRobotsBlock)
-            : ("User-agent: *\nAllow: /\n\n" . $aiRobotsBlock);
+        $mergedRobotsTxt = $robotsFound
+            ? (trim($robotsContent)."\n\n".$aiRobotsBlock)
+            : ("User-agent: *\nAllow: /\n\n".$aiRobotsBlock);
 
         return Inertia::render('AiSeo/Show', [
             'project' => $project,
@@ -245,6 +241,20 @@ class AiSeoController extends Controller
             'aiRobotsBlock' => $aiRobotsBlock,
             'mergedRobotsTxt' => $mergedRobotsTxt,
         ]);
+    }
+
+    /**
+     * SSRF-safe GET; null when the host is blocked or unreachable.
+     */
+    protected function fetch(SafeHttpClient $client, string $url): ?SafeHttpResponse
+    {
+        try {
+            return $client->get($url);
+        } catch (\Throwable $e) {
+            Log::info('AI SEO audit fetch failed', ['url' => $url, 'error' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     protected function generateSampleLlmsTxt(Project $project): string

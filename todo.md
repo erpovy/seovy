@@ -72,13 +72,13 @@ Modern tasarımlı, kullanıcı dostu, Laravel tabanlı ve kendi sunucumda çal�
 - [x] Robots.txt kuralları ve sitemap/sitemap index dosyalarını işle; sitemap ile bulunan URL'leri karşılaştır.
 - [x] Alan adı başına hız ve eşzamanlılık sınırı, zaman aşımı, maksimum cevap boyutu, yeniden deneme ve 429 için geri çekilme uygula.
 - [x] Tarama başlatma, duraklatma, devam ettirme ve iptal işlemleri güvenilir olsun; tekrar çalışan işler mükerrer kayıt üretmesin.
-- [x] HTTP durumları, bozuk bağlantılar, yönlendirme zincirleri/döngüleri, HTTPS ve karışık içerik sorunlarını belirle.
-- [x] Title, meta description, H1–H6, canonical, meta robots, X-Robots-Tag, hreflang ve HTML dilini incele.
+- [~] HTTP durumları, bozuk bağlantılar, yönlendirme zincirleri/döngüleri, HTTPS ve karışık içerik sorunlarını belirle. _(Kısmi: karışık içerik (mixed content) kuralı yok — ROADMAP 3.1)_
+- [~] Title, meta description, H1–H6, canonical, meta robots, X-Robots-Tag, hreflang ve HTML dilini incele. _(Kısmi: yalnızca H1 inceleniyor; H2–H6 ve hreflang yok — ROADMAP 3.1)_
 - [x] Eksik/yinelenen başlık ve açıklama, başlık hiyerarşisi ve canonical tutarsızlıklarını raporla. Uzunluk eşiklerini yapılandırılabilir öneriler olarak sun.
-- [x] Dahili/harici bağlantılar, anchor metinleri, nofollow/sponsored/ugc nitelikleri ve bağlantı derinliğini göster.
-- [x] Görsel alt metni, boyut belirtilmesi ve ölçülebilen dosya büyüklüğü sorunlarını belirle.
+- [~] Dahili/harici bağlantılar, anchor metinleri, nofollow/sponsored/ugc nitelikleri ve bağlantı derinliğini göster. _(Kısmi: rel nitelikleri ve anchor listesi saklanmıyor — ROADMAP 2.1, 3.1)_
+- [~] Görsel alt metni, boyut belirtilmesi ve ölçülebilen dosya büyüklüğü sorunlarını belirle. _(Kısmi: yalnızca alt metni kontrol ediliyor — ROADMAP 3.1)_
 - [x] İçerik benzerliği, olası ince içerik ve yinelenen sayfalar için açıklanabilir yöntemler uygula; bunları kesin sıralama faktörü gibi sunma.
-- [x] JSON-LD verisini çıkar; sözdizimi ve temel alan kontrolleri yap. Resmi rich result uygunluğu garantisi verme.
+- [~] JSON-LD verisini çıkar; sözdizimi ve temel alan kontrolleri yap. Resmi rich result uygunluğu garantisi verme. _(Kısmi: sözdizimi ve tip var, alan kontrolü yok — ROADMAP 3.2)_
 - [x] Sitemap URL'leri, canonical hedefleri ve indekslenebilirlik sinyalleri arasındaki uyuşmazlıkları raporla.
 - [x] Sahipsiz sayfa tespitinin yalnızca tarama dışı URL kaynağıyla karşılaştırma yapıldığında mümkün olduğunu belirt; kaynak eksikse kesin sonuç gösterme.
 - [x] Her bulguyu kural kodu, seviye, kanıt ve tarama tarihiyle sakla. Sağlık puanının formülünü belgeleyip kullanıcıya açıklanabilir tut.
@@ -89,9 +89,9 @@ Modern tasarımlı, kullanıcı dostu, Laravel tabanlı ve kendi sunucumda çal�
 - [x] Tek URL analiz ekranı ve Google sonuç görünümünü yaklaşık olarak gösteren title/description önizlemesi oluştur.
 - [x] Odak anahtar kelime, ikincil kelimeler, arama niyeti, hedef URL ve içerik notları tutulabilsin.
 - [x] İçerik brief'i, kontrol listesi, editoryal durum, sorumlu kişi ve hedef tarih yönetimi sun.
-- [x] İç bağlantı önerilerini mevcut tarama verilerine dayandır; önerinin hangi veriden çıktığını göster.
+- [ ] İç bağlantı önerilerini mevcut tarama verilerine dayandır; önerinin hangi veriden çıktığını göster. _(Önceki sürüm rastgele sayfa listeliyordu, kaldırıldı — ROADMAP 3.4)_
 - [x] Sorunları göreve dönüştür; açık/devam ediyor/tamamlandı/yoksayıldı durumları, yorum ve öncelik ekle.
-- [x] AI içerik önerileri isteğe bağlı olsun; çekirdek analiz AI anahtarı olmadan çalışsın. Sağlayıcı, maliyet sınırı ve kullanıcı onayıyla içerik üret; otomatik yayımlama yapma.
+- [ ] AI içerik önerileri isteğe bağlı olsun; çekirdek analiz AI anahtarı olmadan çalışsın. Sağlayıcı, maliyet sınırı ve kullanıcı onayıyla içerik üret; otomatik yayımlama yapma. _(Yapılmadı: AI_PROVIDER yapılandırması kodda kullanılmıyor — ROADMAP Faz 5)_
 
 ## 9. Arama performansı ve veri entegrasyonları
 
