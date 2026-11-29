@@ -132,6 +132,7 @@ Route::middleware('auth')->group(function () {
 
     // AI Search & GEO (Generative Engine Optimization)
     Route::get('/projects/{project}/ai-seo', [AiSeoController::class, 'show'])->name('ai-seo.show');
+    Route::post('/projects/{project}/ai-seo/audit', [AiSeoController::class, 'audit'])->middleware('throttle:5,1')->name('ai-seo.audit');
 
     // SEO Tasks
     Route::get('/projects/{project}/tasks', [TaskController::class, 'index'])->name('tasks.index');

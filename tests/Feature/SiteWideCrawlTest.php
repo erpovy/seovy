@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiVisibilityAudit;
 use App\Models\CrawledPage;
 use App\Models\Project;
 use App\Models\SeoFinding;
@@ -91,6 +92,8 @@ class SiteWideCrawlTest extends TestCase
 
         // Category scores are stored and the overall score comes from them
         $crawl->refresh();
+        $this->assertSame(1, AiVisibilityAudit::where('crawl_id', $crawl->id)->count(), 'AI audit runs automatically after the crawl');
+        $this->assertNotNull(CrawledPage::where('crawl_id', $crawl->id)->where('status_code', 200)->value('ai_signals'));
         $this->assertSame(array_keys(HealthScore::CATEGORY_WEIGHTS), array_keys($crawl->summary['category_scores']));
         $this->assertLessThan(100, $crawl->summary['category_scores']['links']);
         $this->assertLessThan(100, $crawl->health_score);

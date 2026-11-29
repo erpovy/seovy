@@ -462,6 +462,7 @@ class SeoRuleEngine
             'raw_headers' => $headers,
             'content_hash' => hash('sha256', $body),
         ] + PageExtractor::extract($dom, $url, $projectDomain);
+        $pageData['ai_signals'] = AiSignals::extract($dom, $pageData, $cleanText, $body, $response->getHeaderLine('last-modified'), $url, $projectDomain);
 
         // Content rules only make sense for pages that actually served content
         if ($statusCode === 200) {

@@ -69,6 +69,19 @@ Kaynak: `app/Modules/Analyzer/HealthScore.php`. Tarama sayfasındaki "Puan nası
    - links 10
    - performance 10
    - security 10
-5. `ai` kategorisi, Faz 4'te AI bulguları üretilmeye başlayınca ağırlıkla eklenecek.
+   - ai 10
+5. `ai` kategorisinin puanı, o taramanın AI görünürlük denetimi puanıdır. AI bulguları site düzeyinde olduğu için sayfa formülü burada uygulanmaz. Taramanın AI denetimi yoksa `ai` kategorisi genel puana katılmaz.
 
 Kategori puanları `crawls.summary.category_scores` alanında saklanır.
+
+## 5. AI Görünürlük Puanı
+
+Kaynak: `app/Modules/AiSeo/AiScore.php`. Bu kodu `AiVisibilityAuditor` çalıştırır. Denetim iki durumda çalışır: her taramanın sonunda otomatik olarak ve "Yeniden denetle" ile kuyrukta. Sonuç `ai_visibility_audits` tablosuna yazılır.
+
+- **Puan yapısı:** Taban puan yok. Puan 5 bileşenden oluşur ve her bileşen 20 puandır: Erişim, Anlaşılabilirlik, Alıntılanabilirlik, Güvenilirlik, Keşfedilebilirlik.
+- **Kontroller:** Her puan adı konmuş bir kontrolden gelir. Kaybedilen her puanın bir gerekçesi ve bir düzeltme önerisi vardır. Arayüzde her bileşen için en çok puan kaybettiren 3 neden gösterilir.
+- **Hedef oranlar:** Oran kontrollerinin bir hedefi var. Örneğin soru başlığında hedef sayfaların %30'udur ve hedefe ulaşan tam puan alır.
+- **Bulgulara dönüşen kontroller:** Puanının yarısından azını alan kontrol, `category = 'ai'` olan site düzeyinde bir bulguya dönüşür. Yeniden denetimde bu bulgular yerinde güncellenir. Çözülen bulgular silinir.
+- **AI botları:** `config/ai_bots.php` dosyasında iki grup var:
+  - **search:** Bu botları engellemek puan kaybettirir.
+  - **training:** Bu grup puanı hiç etkilemez.

@@ -81,29 +81,35 @@
 
 Hedef: "ChatGPT / Gemini / Perplexity / Claude / Google AI Overviews sitemi bulabilir, anlayabilir ve alıntılayabilir mi?" sorusuna **kanıtlı** cevap.
 
-- [ ] **4.1** Mantığı controller'dan `app/Modules/AiSeo/AiVisibilityAuditor.php` servisine taşı; `ProcessCrawlJob` bitince otomatik çalışsın + "Yeniden denetle" butonu kuyruğa iş atsın. Sonuç `ai_visibility_audits`'e yazılır; sayfa sadece DB'den okur.
-- [ ] **4.2** Bot listesi (config dosyası `config/ai_bots.php`, kolay güncellenebilir), 3 gruba ayrılmış:
+- [x] **4.1** Mantığı controller'dan `app/Modules/AiSeo/AiVisibilityAuditor.php` servisine taşı; `ProcessCrawlJob` bitince otomatik çalışsın + "Yeniden denetle" butonu kuyruğa iş atsın. Sonuç `ai_visibility_audits`'e yazılır; sayfa sadece DB'den okur.
+- [x] **4.2** Bot listesi (config dosyası `config/ai_bots.php`, kolay güncellenebilir), 3 gruba ayrılmış:
   - **AI arama / alıntı** (görünürlük için kritik): OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User, Googlebot (AI Overviews), Bingbot (Copilot), Applebot
   - **Model eğitimi** (tercih meselesi, puanı düşürmez): GPTBot, Google-Extended, ClaudeBot, Applebot-Extended, CCBot, Meta-ExternalAgent, Bytespider, Amazonbot, cohere-ai
   - UI'da her grup için ne anlama geldiği açıklansın. Eğitimi engelleyip aramaya izin veren site **doğru yapılandırılmış** sayılır.
-- [ ] **4.3** Sayfa bazlı AI sinyalleri (crawl sırasında `ai_signals` json'a):
+- [x] **4.3** Sayfa bazlı AI sinyalleri (crawl sırasında `ai_signals` json'a):
   - Soru-cevap yapısı (soru biçimli H2/H3 sayısı), liste/tablo varlığı
   - İlk paragrafın doğrudan cevap niteliği (ilk 60 kelimede başlık terimleri geçiyor mu)
   - Yazar / tarih sinyali (`author`, `datePublished`/`dateModified`, `<time>`)
   - Kaynak gösterme (dış otorite link sayısı)
   - İçerik tazeliği (`dateModified` / `Last-Modified` yaşı)
   - Metin/HTML oranı ve JS bağımlılığı (AI botlarının çoğu JS çalıştırmaz)
-- [ ] **4.4** Varlık (entity) netliği: Organization/Person schema'da `name`, `logo`, `url`, `sameAs` (Wikipedia, Wikidata, LinkedIn, sosyal) var mı; NAP tutarlılığı; About/İletişim sayfası tespit.
-- [ ] **4.5** llms.txt: var/yok + format doğrulama (H1, `>` özet, `##` bölümler, link listesi), linklerin 200 dönmesi, boyut. **Oluşturucu**: şablon metin yerine son crawl'dan gerçek sayfalar (en çok iç link alan 20 sayfa, title + meta description) ile üret.
-- [ ] **4.6** Yeni AI puanı — taban puan yok, 5 bileşen × 20 puan, her biri gerekçeli:
+- [x] **4.4** Varlık (entity) netliği: Organization/Person schema'da `name`, `logo`, `url`, `sameAs` (Wikipedia, Wikidata, LinkedIn, sosyal) var mı; NAP tutarlılığı; About/İletişim sayfası tespit.
+- [x] **4.5** llms.txt: var/yok + format doğrulama (H1, `>` özet, `##` bölümler, link listesi), linklerin 200 dönmesi, boyut. **Oluşturucu**: şablon metin yerine son crawl'dan gerçek sayfalar (en çok iç link alan 20 sayfa, title + meta description) ile üret.
+- [x] **4.6** Yeni AI puanı — taban puan yok, 5 bileşen × 20 puan, her biri gerekçeli:
   1. Erişim (AI arama botları izinli mi, sayfa 200 + JS'siz okunabilir mi)
   2. Anlaşılabilirlik (schema kalitesi, varlık netliği, başlık yapısı)
   3. Alıntılanabilirlik (soru-cevap, doğrudan cevap, liste/tablo, istatistik)
   4. Güvenilirlik (yazar, tarih, kaynak, HTTPS, About/İletişim)
   5. Keşfedilebilirlik (sitemap, llms.txt, iç link derinliği, indekslenebilirlik)
   - Her bileşen için "puan kaybettiren 3 neden + nasıl düzeltilir" listesi döner.
-- [ ] **4.7** AI bulgularını `seo_findings`'e `category = 'ai'` olarak yaz → görev dönüştürme, rapor, tarama karşılaştırması otomatik çalışır.
+- [x] **4.7** AI bulgularını `seo_findings`'e `category = 'ai'` olarak yaz → görev dönüştürme, rapor, tarama karşılaştırması otomatik çalışır.
 - [ ] **4.8** (Opsiyonel, AI anahtarı varsa) **AI görünürlük testi**: kullanıcı 5-10 hedef soru girer ("İstanbul'da en iyi X firması?"); yapılandırılmış sağlayıcıya (Perplexity/OpenAI web search API) sorulur, cevapta domain/marka geçiyor mu, alıntılanan rakip domainler neler — sonuç tarihli saklanır, trend grafiği. Anahtar yoksa bölüm "yapılandırılmadı" durumunda; maliyet sınırı ve kullanıcı onayı zorunlu (todo §8).
+
+
+> **Faz 4 notu:**
+> - **Yapılanlar:** AI denetimi `app/Modules/AiSeo/` altında çalışıyor (AiVisibilityAuditor, AiScore, LlmsTxt, EntityAnalyzer). Sayfa sinyalleri `crawled_pages.ai_signals` sütununa yazılıyor ve `Analyzer/AiSignals` içinde hesaplanıyor.
+> - **Yetki:** AI sayfası proje `view` yetkisiyle okunuyor. "Yeniden denetle" proje `crawl` yetkisi istiyor ve dakikada 5 istekle sınırlı.
+> - **4.8 ertelendi:** AI görünürlük testi sağlayıcı anahtarı, maliyet limiti ve kullanıcı onayı gerektiriyor. Faz 5'teki sağlayıcı arayüzü (`AiProvider`) üzerine kurulacak.
 
 ## Faz 5 — AI içerik önerileri (gerçek entegrasyon)
 

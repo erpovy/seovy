@@ -7,6 +7,7 @@ use App\Models\Crawl;
 use App\Models\CrawledPage;
 use App\Models\Project;
 use App\Models\SeoFinding;
+use App\Modules\AiSeo\AiVisibilityAuditor;
 use App\Modules\Analyzer\HealthScore;
 use App\Modules\Analyzer\SeoRuleEngine;
 use App\Modules\Analyzer\SiteAuditor;
@@ -19,8 +20,12 @@ class CrawlService
 
     protected SeoRuleEngine $ruleEngine;
 
+    /** Injected client is shared with the AI audit; otherwise the audit uses its own short-timeout client */
+    protected ?SafeHttpClient $aiHttpClient;
+
     public function __construct(?SafeHttpClient $httpClient = null, ?SeoRuleEngine $ruleEngine = null)
     {
+        $this->aiHttpClient = $httpClient;
         $this->httpClient = $httpClient ?? new SafeHttpClient;
         $this->ruleEngine = $ruleEngine ?? new SeoRuleEngine;
     }
@@ -244,6 +249,16 @@ class CrawlService
             }
         });
 
+        // 2c. AI visibility audit on the fresh crawl data; a failure here must not fail the crawl
+        $crawl->refresh();
+        if ($crawl->status === 'running' && $crawl->pages_crawled > 0) {
+            try {
+                (new AiVisibilityAuditor($this->aiHttpClient))->audit($crawl);
+            } catch (\Throwable $e) {
+                Log::warning("AI görünürlük denetimi başarısız (crawl {$crawl->id}): ".$e->getMessage());
+            }
+        }
+
         // 3. Finalize crawl metrics
         $totalDuration = (int) round(microtime(true) - $startTime);
 
@@ -251,10 +266,7 @@ class CrawlService
         $warningCount = $crawl->findings()->where('severity', 'warning')->count();
         $noticeCount = $crawl->findings()->where('severity', 'notice')->count();
 
-        $health = HealthScore::calculate(
-            $crawl->pages_crawled,
-            $crawl->findings()->toBase()->get(['category', 'severity', 'crawled_page_id', 'rule_code'])
-        );
+        $health = HealthScore::forCrawl($crawl);
         $healthScore = $health['score'];
 
         $crawl->update([
