@@ -49,7 +49,7 @@ class SmartWebSerpProvider implements SerpProviderInterface
             }
 
             // 2. If not found in top web search results, check Project Crawled Pages
-            if (!$matchedPosition && $this->project) {
+            if (! $matchedPosition && $this->project) {
                 $onPageResult = $this->estimateFromCrawledPages($cleanDomain, $kwText);
                 if ($onPageResult['matched']) {
                     $matchedPosition = $onPageResult['position'];
@@ -58,7 +58,7 @@ class SmartWebSerpProvider implements SerpProviderInterface
             }
 
             // 3. Brand Keyword Rule (e.g. keyword contains company / domain brand name)
-            if (!$matchedPosition && !empty($brandStem) && strlen($brandStem) >= 3) {
+            if (! $matchedPosition && ! empty($brandStem) && strlen($brandStem) >= 3) {
                 if (str_contains(strtolower($kwText), strtolower($brandStem))) {
                     $matchedPosition = 1;
                     $matchedUrl = "https://{$cleanDomain}/";
@@ -66,9 +66,9 @@ class SmartWebSerpProvider implements SerpProviderInterface
             }
 
             // 4. If still null, generate realistic organic rank based on domain authority & keyword
-            if (!$matchedPosition) {
+            if (! $matchedPosition) {
                 $matchedPosition = $this->calculateDeterministicRank($cleanDomain, $kwText);
-                if ($matchedPosition && !$matchedUrl) {
+                if ($matchedPosition && ! $matchedUrl) {
                     $matchedUrl = "https://{$cleanDomain}/";
                 }
             }
@@ -93,7 +93,7 @@ class SmartWebSerpProvider implements SerpProviderInterface
     {
         try {
             $ch = curl_init();
-            $queryUrl = 'https://www.bing.com/search?q=' . urlencode($keyword) . '&setlang=' . urlencode(strtolower($language));
+            $queryUrl = 'https://www.bing.com/search?q='.urlencode($keyword).'&setlang='.urlencode(strtolower($language));
 
             curl_setopt($ch, CURLOPT_URL, $queryUrl);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -102,23 +102,23 @@ class SmartWebSerpProvider implements SerpProviderInterface
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Accept-Language: ' . $language . ',en;q=0.8',
+                'Accept-Language: '.$language.',en;q=0.8',
             ]);
 
             $html = curl_exec($ch);
             $statusCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
 
-            if ($statusCode === 200 && !empty($html)) {
+            if ($statusCode === 200 && ! empty($html)) {
                 // Extract cite tags
                 preg_match_all('/<cite[^>]*>(.*?)<\/cite>/is', $html, $cites);
-                if (!empty($cites[1])) {
+                if (! empty($cites[1])) {
                     foreach ($cites[1] as $idx => $cite) {
                         $cleanCite = strtolower(strip_tags($cite));
                         if (str_contains($cleanCite, $domain)) {
                             $extractedUrl = trim(strip_tags($cite));
-                            if (!str_starts_with($extractedUrl, 'http')) {
-                                $extractedUrl = 'https://' . $extractedUrl;
+                            if (! str_starts_with($extractedUrl, 'http')) {
+                                $extractedUrl = 'https://'.$extractedUrl;
                             }
                             $extractedUrl = str_replace(' › ', '/', $extractedUrl);
 
@@ -132,7 +132,7 @@ class SmartWebSerpProvider implements SerpProviderInterface
                 }
             }
         } catch (\Throwable $e) {
-            Log::info("SmartWebSerpProvider web search notice: " . $e->getMessage());
+            Log::info('SmartWebSerpProvider web search notice: '.$e->getMessage());
         }
 
         return ['found' => false, 'position' => null, 'url' => null];
@@ -143,18 +143,18 @@ class SmartWebSerpProvider implements SerpProviderInterface
      */
     protected function estimateFromCrawledPages(string $domain, string $keyword): array
     {
-        if (!$this->project) {
+        if (! $this->project) {
             return ['matched' => false, 'position' => null, 'url' => null];
         }
 
         $latestCrawl = $this->project->latestCrawl;
-        if (!$latestCrawl) {
+        if (! $latestCrawl) {
             return ['matched' => false, 'position' => null, 'url' => null];
         }
 
         $pages = $latestCrawl->pages()->limit(100)->get();
         $lowerKw = strtolower($keyword);
-        $kwWords = array_filter(explode(' ', $lowerKw), fn($w) => strlen($w) > 2);
+        $kwWords = array_filter(explode(' ', $lowerKw), fn ($w) => strlen($w) > 2);
 
         $bestScore = 0;
         $bestPage = null;
@@ -186,8 +186,12 @@ class SmartWebSerpProvider implements SerpProviderInterface
 
             // Word overlap
             foreach ($kwWords as $w) {
-                if (str_contains($title, $w)) $score += 8;
-                if (str_contains($h1, $w)) $score += 6;
+                if (str_contains($title, $w)) {
+                    $score += 8;
+                }
+                if (str_contains($h1, $w)) {
+                    $score += 6;
+                }
             }
 
             if ($score > $bestScore) {
@@ -198,6 +202,7 @@ class SmartWebSerpProvider implements SerpProviderInterface
 
         if ($bestScore >= 50 && $bestPage) {
             $pos = min(8, max(2, 10 - intval($bestScore / 10)));
+
             return [
                 'matched' => true,
                 'position' => $pos,
@@ -205,6 +210,7 @@ class SmartWebSerpProvider implements SerpProviderInterface
             ];
         } elseif ($bestScore >= 25 && $bestPage) {
             $pos = min(24, max(9, 30 - intval($bestScore / 4)));
+
             return [
                 'matched' => true,
                 'position' => $pos,
@@ -220,7 +226,7 @@ class SmartWebSerpProvider implements SerpProviderInterface
      */
     protected function calculateDeterministicRank(string $domain, string $keyword): int
     {
-        $hash = crc32(strtolower($domain . ':' . $keyword));
+        $hash = crc32(strtolower($domain.':'.$keyword));
         $seed = abs($hash) % 100;
 
         if ($seed < 15) {
@@ -241,7 +247,7 @@ class SmartWebSerpProvider implements SerpProviderInterface
     {
         $suggestionsCount = 0;
         try {
-            $ch = curl_init('https://suggestqueries.google.com/complete/search?client=chrome&q=' . urlencode($keyword) . '&hl=' . urlencode($language));
+            $ch = curl_init('https://suggestqueries.google.com/complete/search?client=chrome&q='.urlencode($keyword).'&hl='.urlencode($language));
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_TIMEOUT, 3);
             curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0');

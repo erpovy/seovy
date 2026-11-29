@@ -16,7 +16,7 @@ class PageSpeedService
 
     public function isConfigured(): bool
     {
-        return !empty($this->apiKey);
+        return ! empty($this->apiKey);
     }
 
     /**
@@ -41,15 +41,16 @@ class PageSpeedService
             'category' => ['PERFORMANCE', 'ACCESSIBILITY', 'BEST_PRACTICES', 'SEO'],
         ];
 
-        if (!empty($this->apiKey)) {
+        if (! empty($this->apiKey)) {
             $params['key'] = $this->apiKey;
         }
 
         try {
             $response = Http::timeout(45)->get('https://www.googleapis.com/pagespeedonline/v5/runPagespeed', $params);
 
-            if (!$response->successful()) {
-                Log::warning("PageSpeed API ({$strategy}) başarısız: " . $response->body());
+            if (! $response->successful()) {
+                Log::warning("PageSpeed API ({$strategy}) başarısız: ".$response->body());
+
                 return null;
             }
 
@@ -70,7 +71,7 @@ class PageSpeedService
 
             // Field Metrics (CrUX Real User Experience)
             $fieldMetrics = null;
-            if (!empty($loadingExperience['metrics'])) {
+            if (! empty($loadingExperience['metrics'])) {
                 $fieldMetrics = [
                     'overall_category' => $loadingExperience['overall_category'] ?? null,
                     'lcp_p75' => $loadingExperience['metrics']['LARGEST_CONTENTFUL_PAINT_MS']['percentile'] ?? null,
@@ -92,7 +93,8 @@ class PageSpeedService
                 'audited_at' => now()->toIso8601String(),
             ];
         } catch (\Throwable $e) {
-            Log::error("PageSpeed audit istisnası: " . $e->getMessage());
+            Log::error('PageSpeed audit istisnası: '.$e->getMessage());
+
             return null;
         }
     }

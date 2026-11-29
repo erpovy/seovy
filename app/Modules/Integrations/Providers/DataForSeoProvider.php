@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 class DataForSeoProvider implements SerpProviderInterface
 {
     protected ?string $login;
+
     protected ?string $password;
 
     public function __construct(?string $login = null, ?string $password = null)
@@ -19,12 +20,12 @@ class DataForSeoProvider implements SerpProviderInterface
 
     public function isConfigured(): bool
     {
-        return !empty($this->login) && !empty($this->password);
+        return ! empty($this->login) && ! empty($this->password);
     }
 
     public function checkRankings(string $domain, array $keywords, string $country = 'TR', string $language = 'tr'): array
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return [];
         }
 
@@ -49,7 +50,9 @@ class DataForSeoProvider implements SerpProviderInterface
                 $tasks = $response->json('tasks') ?? [];
                 foreach ($tasks as $task) {
                     $kw = $task['data']['keyword'] ?? null;
-                    if (!$kw) continue;
+                    if (! $kw) {
+                        continue;
+                    }
 
                     $items = $task['result'][0]['items'] ?? [];
                     $matchedPos = null;
@@ -71,7 +74,7 @@ class DataForSeoProvider implements SerpProviderInterface
                 }
             }
         } catch (\Throwable $e) {
-            Log::error("DataForSEO API hatası: " . $e->getMessage());
+            Log::error('DataForSEO API hatası: '.$e->getMessage());
         }
 
         return $results;

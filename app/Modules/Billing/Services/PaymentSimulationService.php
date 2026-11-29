@@ -78,7 +78,7 @@ class PaymentSimulationService
         $cardBrand = $data['card_brand'] ?? $cardBrands[array_rand($cardBrands)];
         $cardLastFour = $data['card_last_four'] ?? str_pad((string) rand(1000, 9999), 4, '0', STR_PAD_LEFT);
 
-        $txnId = 'TXN-SIM-' . date('Ymd') . '-' . strtoupper(Str::random(6));
+        $txnId = 'TXN-SIM-'.date('Ymd').'-'.strtoupper(Str::random(6));
 
         $status = 'pending';
         $errorMessage = null;
@@ -145,7 +145,7 @@ class PaymentSimulationService
                 'simulation' => true,
                 'gateway_code' => $gatewayCode,
                 'gateway_name' => $gatewayName,
-                'auth_code' => $status === 'success' ? 'AUTH-' . rand(100000, 999999) : null,
+                'auth_code' => $status === 'success' ? 'AUTH-'.rand(100000, 999999) : null,
                 '3ds_verified' => ($scenario === '3ds_success'),
                 'simulated_at' => now()->toIso8601String(),
             ],
@@ -163,7 +163,7 @@ class PaymentSimulationService
             'status' => 'refunded',
             'response_payload' => array_merge($transaction->response_payload ?? [], [
                 'refunded_at' => now()->toIso8601String(),
-                'refund_auth' => 'REF-' . rand(100000, 999999),
+                'refund_auth' => 'REF-'.rand(100000, 999999),
                 'refunded_by' => $actor?->name ?? 'Admin',
             ]),
         ]);

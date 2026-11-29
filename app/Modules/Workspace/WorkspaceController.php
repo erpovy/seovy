@@ -34,7 +34,7 @@ class WorkspaceController extends Controller
 
         $workspace = Workspace::create([
             'name' => $request->name,
-            'slug' => Str::slug($request->name) . '-' . Str::random(5),
+            'slug' => Str::slug($request->name).'-'.Str::random(5),
             'owner_id' => $user->id,
             'personal_team' => false,
             'is_active' => true,
@@ -67,7 +67,7 @@ class WorkspaceController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->workspaces()->where('workspaces.id', $workspace->id)->exists() && !$user->is_platform_admin) {
+        if (! $user->workspaces()->where('workspaces.id', $workspace->id)->exists() && ! $user->is_platform_admin) {
             abort(403, 'Bu çalışma alanına erişim izniniz yok.');
         }
 
@@ -76,7 +76,7 @@ class WorkspaceController extends Controller
 
         AuditLog::log('workspace.switched', 'Workspace', $workspace->id);
 
-        return back()->with('success', 'Çalışma alanı değiştirildi: ' . $workspace->name);
+        return back()->with('success', 'Çalışma alanı değiştirildi: '.$workspace->name);
     }
 
     public function update(Request $request, Workspace $workspace)
@@ -131,6 +131,6 @@ class WorkspaceController extends Controller
 
         return response()->streamDownload(function () use ($data) {
             echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        }, "workspace-{$workspace->slug}-export-" . date('Y-m-d') . ".json");
+        }, "workspace-{$workspace->slug}-export-".date('Y-m-d').'.json');
     }
 }

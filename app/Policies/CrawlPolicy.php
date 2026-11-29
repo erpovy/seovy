@@ -24,6 +24,7 @@ class CrawlPolicy
     public function manage(User $user, Crawl $crawl): bool
     {
         $workspace = $crawl->workspace;
+
         return $workspace && $user->hasRole($workspace, ['owner', 'admin', 'specialist']);
     }
 }

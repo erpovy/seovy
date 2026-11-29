@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
 use App\Models\PaymentGateway;
 use App\Models\PaymentSetting;
 use App\Models\PaymentTransaction;
@@ -17,7 +16,9 @@ class PaymentSimulationTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $regularUser;
+
     protected Workspace $workspace;
 
     protected function setUp(): void

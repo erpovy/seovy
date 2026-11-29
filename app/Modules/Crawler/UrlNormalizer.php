@@ -15,13 +15,13 @@ class UrlNormalizer
     public static function normalize(string $url): string
     {
         $parts = parse_url(trim($url));
-        if (!$parts || !isset($parts['scheme']) || !isset($parts['host'])) {
+        if (! $parts || ! isset($parts['scheme']) || ! isset($parts['host'])) {
             return $url;
         }
 
         $scheme = strtolower($parts['scheme']);
         $host = strtolower($parts['host']);
-        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
 
         // Standardize default ports
         if (($scheme === 'http' && $port === ':80') || ($scheme === 'https' && $port === ':443')) {
@@ -39,9 +39,9 @@ class UrlNormalizer
             foreach (static::$trackingParams as $tracker) {
                 unset($queryParams[$tracker]);
             }
-            if (!empty($queryParams)) {
+            if (! empty($queryParams)) {
                 ksort($queryParams);
-                $query = '?' . http_build_query($queryParams);
+                $query = '?'.http_build_query($queryParams);
             }
         }
 
@@ -68,13 +68,14 @@ class UrlNormalizer
         // Protocol-relative URL (//example.com/foo)
         if (str_starts_with($relativeUrl, '//')) {
             $scheme = parse_url($baseUrl, PHP_URL_SCHEME) ?: 'https';
+
             return static::normalize("{$scheme}:{$relativeUrl}");
         }
 
         $base = parse_url($baseUrl);
         $scheme = $base['scheme'] ?? 'https';
         $host = $base['host'] ?? '';
-        $port = isset($base['port']) ? ':' . $base['port'] : '';
+        $port = isset($base['port']) ? ':'.$base['port'] : '';
         $basePath = $base['path'] ?? '/';
 
         // Root-relative (/path/to/page)
@@ -93,7 +94,7 @@ class UrlNormalizer
             $dir = '';
         }
 
-        $fullPath = ($dir ? '/' . trim($dir, '/') : '') . '/' . $relativeUrl;
+        $fullPath = ($dir ? '/'.trim($dir, '/') : '').'/'.$relativeUrl;
         // Resolve ../ and ./
         $segments = explode('/', $fullPath);
         $resolvedSegments = [];
@@ -108,7 +109,8 @@ class UrlNormalizer
             }
         }
 
-        $path = '/' . implode('/', $resolvedSegments);
+        $path = '/'.implode('/', $resolvedSegments);
+
         return static::normalize("{$scheme}://{$host}{$port}{$path}");
     }
 
@@ -118,7 +120,7 @@ class UrlNormalizer
     public static function isInternal(string $url, string $domain, bool $includeSubdomains = false): bool
     {
         $host = parse_url($url, PHP_URL_HOST);
-        if (!$host) {
+        if (! $host) {
             return false;
         }
 
@@ -133,7 +135,7 @@ class UrlNormalizer
             return true;
         }
 
-        if ($includeSubdomains && str_ends_with($cleanHost, '.' . $cleanDomain)) {
+        if ($includeSubdomains && str_ends_with($cleanHost, '.'.$cleanDomain)) {
             return true;
         }
 

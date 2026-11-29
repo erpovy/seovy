@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 class AppInstallCommand extends Command
 {
     protected $signature = 'app:install {--cli : Run in non-interactive CLI mode with environment variables}';
+
     protected $description = 'Seovy platformunu kurar, migrationları ve yönetici hesabını oluşturur';
 
     public function handle(): int
@@ -21,6 +22,7 @@ class AppInstallCommand extends Command
 
         if (file_exists($lockFile)) {
             $this->error('Uygulama daha önce kurulmuş ve kilitlenmiştir! Yeniden kurmak için `php artisan app:unlock` komutunu kullanın.');
+
             return 1;
         }
 
@@ -29,7 +31,7 @@ class AppInstallCommand extends Command
         $this->info('=========================================');
 
         // Check key
-        if (!config('app.key')) {
+        if (! config('app.key')) {
             $this->info('APP_KEY üretiliyor...');
             Artisan::call('key:generate', ['--force' => true]);
         }
@@ -42,8 +44,9 @@ class AppInstallCommand extends Command
         $adminName = $this->option('cli') ? env('ADMIN_NAME', 'Sistem Yöneticisi') : $this->ask('Yönetici Adı', 'Sistem Yöneticisi');
         $adminPass = $this->option('cli') ? env('ADMIN_PASSWORD', 'SeovyAdmin2026!') : $this->secret('Yönetici Parolası (en az 8 karakter)');
 
-        if (!$this->option('cli') && strlen($adminPass) < 8) {
+        if (! $this->option('cli') && strlen($adminPass) < 8) {
             $this->error('Parola en az 8 karakter olmalıdır.');
+
             return 1;
         }
 
@@ -61,13 +64,13 @@ class AppInstallCommand extends Command
             ['owner_id' => $admin->id],
             [
                 'name' => 'Varsayılan Çalışma Alanı',
-                'slug' => 'workspace-' . Str::random(5),
+                'slug' => 'workspace-'.Str::random(5),
                 'personal_team' => true,
                 'is_active' => true,
             ]
         );
 
-        if (!$workspace->users()->where('users.id', $admin->id)->exists()) {
+        if (! $workspace->users()->where('users.id', $admin->id)->exists()) {
             $workspace->users()->attach($admin->id, ['role' => 'owner']);
         }
 

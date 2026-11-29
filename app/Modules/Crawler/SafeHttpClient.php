@@ -7,14 +7,15 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
 
 class SafeHttpClient
 {
     protected Client $client;
+
     protected int $timeout;
+
     protected int $maxResponseBytes;
+
     protected string $userAgent;
 
     // Disallowed IP ranges (CIDRs)
@@ -62,18 +63,18 @@ class SafeHttpClient
     {
         $parts = parse_url($url);
 
-        if (!$parts || !isset($parts['scheme']) || !isset($parts['host'])) {
+        if (! $parts || ! isset($parts['scheme']) || ! isset($parts['host'])) {
             throw new Exception("Geçersiz URL yapısı: {$url}");
         }
 
         $scheme = strtolower($parts['scheme']);
-        if (!in_array($scheme, ['http', 'https'])) {
+        if (! in_array($scheme, ['http', 'https'])) {
             throw new Exception("Desteklenmeyen protokol: {$scheme}. Yalnızca HTTP ve HTTPS izinlidir.");
         }
 
         // Port check
         $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
-        if (!in_array($port, [80, 443, 8080, 8443])) {
+        if (! in_array($port, [80, 443, 8080, 8443])) {
             throw new Exception("Güvenlik nedeniyle {$port} portuna erişim engellendi.");
         }
 
@@ -165,8 +166,10 @@ class SafeHttpClient
             // IPv4-mapped IPv6 (::ffff:127.0.0.1)
             if (str_starts_with(strtolower($ip), '::ffff:')) {
                 $v4 = substr($ip, 7);
+
                 return static::isPrivateOrReservedIp($v4);
             }
+
             return false;
         }
 
@@ -197,7 +200,7 @@ class SafeHttpClient
         static::validateUrl($url);
 
         // Curl explicitly: Guzzle's default sends stream=true requests to StreamHandler, which ignores CURLOPT_RESOLVE.
-        $stack = HandlerStack::create(new CurlHandler());
+        $stack = HandlerStack::create(new CurlHandler);
 
         // Redirect validation middleware
         $maxRedirects = 5;
@@ -260,6 +263,7 @@ class SafeHttpClient
                 }
 
                 $currentUrl = $nextUrl;
+
                 continue;
             }
 
@@ -268,7 +272,7 @@ class SafeHttpClient
             $bodyContent = '';
             $bytesRead = 0;
 
-            while (!$bodyStream->eof()) {
+            while (! $bodyStream->eof()) {
                 $chunk = $bodyStream->read(8192);
                 $bytesRead += strlen($chunk);
                 $bodyContent .= $chunk;

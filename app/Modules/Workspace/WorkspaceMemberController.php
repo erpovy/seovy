@@ -87,15 +87,16 @@ class WorkspaceMemberController extends Controller
         }
 
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             // Store token in session and redirect to register or login
             session(['invitation_token' => $token]);
+
             return redirect()->route('register', ['email' => $invitation->email]);
         }
 
         $workspace = $invitation->workspace;
 
-        if (!$workspace->users()->where('users.id', $user->id)->exists()) {
+        if (! $workspace->users()->where('users.id', $user->id)->exists()) {
             $workspace->users()->attach($user->id, ['role' => $invitation->role]);
         }
 

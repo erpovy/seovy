@@ -193,4 +193,3 @@ class UserWorkflowTest extends TestCase
         $this->assertNull(Project::find($project->id));
     }
 }
-

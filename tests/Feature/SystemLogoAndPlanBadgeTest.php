@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
-use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\SystemSetting;
 use App\Models\User;
@@ -18,7 +16,9 @@ class SystemLogoAndPlanBadgeTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $regularUser;
+
     protected Workspace $workspace;
 
     protected function setUp(): void
@@ -177,8 +177,12 @@ class SystemLogoAndPlanBadgeTest extends TestCase
         $this->assertTrue(File::exists(public_path($lightPath)));
 
         // Clean up created test files
-        if (File::exists(public_path($darkPath))) File::delete(public_path($darkPath));
-        if (File::exists(public_path($lightPath))) File::delete(public_path($lightPath));
+        if (File::exists(public_path($darkPath))) {
+            File::delete(public_path($darkPath));
+        }
+        if (File::exists(public_path($lightPath))) {
+            File::delete(public_path($lightPath));
+        }
     }
 
     public function test_admin_can_set_dark_and_light_logo_urls(): void
@@ -317,4 +321,3 @@ class SystemLogoAndPlanBadgeTest extends TestCase
         ]);
     }
 }
-

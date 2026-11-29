@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Workspace;
-use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,13 +27,13 @@ class InstallController extends Controller
     {
         // 1. Ensure .env exists so Inertia and session do not fail
         $envPath = base_path('.env');
-        if (!file_exists($envPath) && file_exists(base_path('.env.example'))) {
+        if (! file_exists($envPath) && file_exists(base_path('.env.example'))) {
             @copy(base_path('.env.example'), $envPath);
         }
 
         // 2. Perform comprehensive system & permission checks
         $systemChecks = $this->checkSystemRequirements();
-        $allPassed = collect($systemChecks)->every(fn($item) => $item['pass']);
+        $allPassed = collect($systemChecks)->every(fn ($item) => $item['pass']);
 
         // 3. Read current DB values from environment if available
         $defaultDb = [
@@ -75,16 +74,16 @@ class InstallController extends Controller
 
         $driver = $validated['db_connection'];
         $database = $validated['db_database'];
-        $host = !empty($validated['db_host']) ? $validated['db_host'] : '127.0.0.1';
+        $host = ! empty($validated['db_host']) ? $validated['db_host'] : '127.0.0.1';
         $port = $validated['db_port'] ?? null;
         $username = $validated['db_username'] ?? '';
         $password = $validated['db_password'] ?? '';
 
         try {
             if ($driver === 'sqlite') {
-                if ($database !== ':memory:' && !file_exists($database)) {
+                if ($database !== ':memory:' && ! file_exists($database)) {
                     $dir = dirname($database);
-                    if (!is_dir($dir)) {
+                    if (! is_dir($dir)) {
                         @mkdir($dir, 0755, true);
                     }
                     @touch($database);
@@ -118,7 +117,7 @@ class InstallController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Veritabanı bağlantı hatası: ' . $e->getMessage(),
+                'message' => 'Veritabanı bağlantı hatası: '.$e->getMessage(),
             ], 422);
         }
     }
@@ -154,9 +153,9 @@ class InstallController extends Controller
 
         try {
             if ($driver === 'sqlite') {
-                if ($database !== ':memory:' && !file_exists($database)) {
+                if ($database !== ':memory:' && ! file_exists($database)) {
                     $dir = dirname($database);
-                    if (!is_dir($dir)) {
+                    if (! is_dir($dir)) {
                         @mkdir($dir, 0755, true);
                     }
                     @touch($database);
@@ -181,14 +180,14 @@ class InstallController extends Controller
             $pdo->query('SELECT 1');
         } catch (\Throwable $e) {
             return back()->withErrors([
-                'db_database' => 'Veritabanı bağlantısı kurulamadı: ' . $e->getMessage(),
+                'db_database' => 'Veritabanı bağlantısı kurulamadı: '.$e->getMessage(),
             ])->withInput();
         }
 
         try {
             // 2. Update .env file with safe shared hosting defaults
             $this->updateEnv([
-                'APP_NAME' => '"' . addslashes($validated['app_name']) . '"',
+                'APP_NAME' => '"'.addslashes($validated['app_name']).'"',
                 'APP_ENV' => 'production',
                 'APP_DEBUG' => 'false',
                 'APP_URL' => $validated['app_url'],
@@ -198,7 +197,7 @@ class InstallController extends Controller
                 'DB_PORT' => $port,
                 'DB_DATABASE' => $database,
                 'DB_USERNAME' => $username,
-                'DB_PASSWORD' => $password ? ('"' . addslashes($password) . '"') : '""',
+                'DB_PASSWORD' => $password ? ('"'.addslashes($password).'"') : '""',
                 'SESSION_DRIVER' => 'database',
                 'CACHE_STORE' => 'file',
                 'QUEUE_CONNECTION' => 'sync',
@@ -243,14 +242,14 @@ class InstallController extends Controller
             $workspace = Workspace::firstOrCreate(
                 ['owner_id' => $admin->id],
                 [
-                    'name' => $validated['app_name'] . ' Primary Workspace',
-                    'slug' => 'workspace-' . Str::random(5),
+                    'name' => $validated['app_name'].' Primary Workspace',
+                    'slug' => 'workspace-'.Str::random(5),
                     'personal_team' => true,
                     'is_active' => true,
                 ]
             );
 
-            if (!$workspace->users()->where('users.id', $admin->id)->exists()) {
+            if (! $workspace->users()->where('users.id', $admin->id)->exists()) {
                 $workspace->users()->attach($admin->id, ['role' => 'owner']);
             }
 
@@ -277,7 +276,7 @@ class InstallController extends Controller
                 ['value' => $validated['app_name'], 'created_at' => now(), 'updated_at' => now()]
             );
 
-            if (!empty($validated['purchase_code'])) {
+            if (! empty($validated['purchase_code'])) {
                 DB::table('system_settings')->updateOrInsert(
                     ['key' => 'purchase_code'],
                     ['value' => $validated['purchase_code'], 'created_at' => now(), 'updated_at' => now()]
@@ -297,8 +296,8 @@ class InstallController extends Controller
                 'version' => '1.0.0',
                 'mode' => $validated['install_mode'],
                 'app_url' => $validated['app_url'],
-                'purchase_code' => !empty($validated['purchase_code']) ? substr($validated['purchase_code'], 0, 8) . '...' : null,
-                'hash' => hash('sha256', $validated['app_url'] . now()->toIso8601String()),
+                'purchase_code' => ! empty($validated['purchase_code']) ? substr($validated['purchase_code'], 0, 8).'...' : null,
+                'hash' => hash('sha256', $validated['app_url'].now()->toIso8601String()),
             ], JSON_PRETTY_PRINT);
 
             file_put_contents(storage_path('installed.lock'), $lockData);
@@ -314,7 +313,7 @@ class InstallController extends Controller
                 'app_url' => $validated['app_url'],
             ]);
 
-            $cronCommand = '* * * * * cd ' . base_path() . ' && php artisan schedule:run >> /dev/null 2>&1';
+            $cronCommand = '* * * * * cd '.base_path().' && php artisan schedule:run >> /dev/null 2>&1';
 
             return redirect('/login')
                 ->with('success', 'Tebrikler! Seovy kurulumu başarıyla tamamlandı. Oluşturduğunuz yönetici hesabıyla giriş yapabilirsiniz.')
@@ -322,7 +321,7 @@ class InstallController extends Controller
 
         } catch (\Throwable $e) {
             return back()->withErrors([
-                'error' => 'Kurulum sırasında bir hata oluştu: ' . $e->getMessage(),
+                'error' => 'Kurulum sırasında bir hata oluştu: '.$e->getMessage(),
             ])->withInput();
         }
     }
@@ -415,7 +414,7 @@ class InstallController extends Controller
     protected function updateEnv(array $values): void
     {
         $envPath = base_path('.env');
-        if (!file_exists($envPath)) {
+        if (! file_exists($envPath)) {
             if (file_exists(base_path('.env.example'))) {
                 @copy(base_path('.env.example'), $envPath);
             } else {

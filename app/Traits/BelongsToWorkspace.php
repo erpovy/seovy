@@ -24,8 +24,8 @@ trait BelongsToWorkspace
 
         static::addGlobalScope('workspace', function (Builder $builder) {
             $user = Auth::user();
-            if ($user && $user->current_workspace_id && !$user->is_platform_admin) {
-                $builder->where($builder->getModel()->getTable() . '.workspace_id', $user->current_workspace_id);
+            if ($user && $user->current_workspace_id && ! $user->is_platform_admin) {
+                $builder->where($builder->getModel()->getTable().'.workspace_id', $user->current_workspace_id);
             }
         });
     }

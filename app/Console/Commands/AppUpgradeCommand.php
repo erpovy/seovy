@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 class AppUpgradeCommand extends Command
 {
     protected $signature = 'app:upgrade';
+
     protected $description = 'Seovy platformunu güvenle yükseltir (migration ve önbellek yenileme)';
 
     public function handle(): int
@@ -27,6 +28,7 @@ class AppUpgradeCommand extends Command
         Artisan::call('view:cache');
 
         $this->info('Güncelleme başarıyla tamamlandı!');
+
         return 0;
     }
 }

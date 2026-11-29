@@ -16,6 +16,7 @@ class ProcessCrawlJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $timeout = 1800; // 30 minutes
+
     public int $tries = 1;
 
     public function __construct(public Crawl $crawl)

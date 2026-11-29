@@ -29,24 +29,28 @@ class ProjectPolicy
     public function create(User $user): bool
     {
         $workspace = $user->currentWorkspace;
+
         return $workspace && $user->hasRole($workspace, ['owner', 'admin', 'specialist']);
     }
 
     public function update(User $user, Project $project): bool
     {
         $workspace = $project->workspace;
+
         return $workspace && $user->hasRole($workspace, ['owner', 'admin', 'specialist']);
     }
 
     public function delete(User $user, Project $project): bool
     {
         $workspace = $project->workspace;
+
         return $workspace && $user->hasRole($workspace, ['owner', 'admin']);
     }
 
     public function crawl(User $user, Project $project): bool
     {
         $workspace = $project->workspace;
+
         return $workspace && $user->hasRole($workspace, ['owner', 'admin', 'specialist']);
     }
 }

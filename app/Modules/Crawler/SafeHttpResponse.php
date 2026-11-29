@@ -22,6 +22,7 @@ class SafeHttpResponse
                 return is_array($values) ? implode(', ', $values) : (string) $values;
             }
         }
+
         return '';
     }
 
@@ -32,12 +33,13 @@ class SafeHttpResponse
 
     public function isRedirect(): bool
     {
-        return !empty($this->redirectHistory);
+        return ! empty($this->redirectHistory);
     }
 
     public function getContentType(): string
     {
         $contentType = $this->getHeaderLine('content-type');
+
         return explode(';', $contentType)[0];
     }
 }

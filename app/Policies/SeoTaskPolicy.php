@@ -24,6 +24,7 @@ class SeoTaskPolicy
     public function manage(User $user, SeoTask $task): bool
     {
         $workspace = $task->workspace;
+
         return $workspace && $user->hasRole($workspace, ['owner', 'admin', 'specialist']);
     }
 }

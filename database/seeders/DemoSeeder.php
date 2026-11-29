@@ -6,14 +6,12 @@ use App\Models\Crawl;
 use App\Models\CrawledPage;
 use App\Models\Keyword;
 use App\Models\Project;
-use App\Models\Report;
 use App\Models\SeoFinding;
 use App\Models\SeoTask;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class DemoSeeder extends Seeder
 {

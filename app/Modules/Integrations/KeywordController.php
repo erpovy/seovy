@@ -43,7 +43,7 @@ class KeywordController extends Controller
             'serpIntegration' => [
                 'provider' => $serpIntegration?->settings['provider'] ?? 'smart',
                 'is_active' => $serpIntegration?->is_active ?? true,
-                'has_credentials' => !empty($serpIntegration?->credentials),
+                'has_credentials' => ! empty($serpIntegration?->credentials),
             ],
             'filters' => $request->only('search'),
         ]);
@@ -82,7 +82,7 @@ class KeywordController extends Controller
         }
 
         $provider = $this->resolveProvider($project);
-        if (!$provider->isConfigured()) {
+        if (! $provider->isConfigured()) {
             return back()->withErrors([
                 'error' => 'Seçilen SERP sağlayıcı yapılandırılmamış. Lütfen SERP Ayarları üzerinden bilgilerinizi güncelleyin.',
             ]);
@@ -128,8 +128,9 @@ class KeywordController extends Controller
 
             return back()->with('success', "{$updatedCount} anahtar kelimenin sıralaması başarıyla güncellendi.");
         } catch (\Throwable $e) {
-            Log::error("SERP Check Error: " . $e->getMessage());
-            return back()->withErrors(['error' => 'Sıralama kontrolü sırasında bir hata oluştu: ' . $e->getMessage()]);
+            Log::error('SERP Check Error: '.$e->getMessage());
+
+            return back()->withErrors(['error' => 'Sıralama kontrolü sırasında bir hata oluştu: '.$e->getMessage()]);
         }
     }
 
@@ -160,7 +161,7 @@ class KeywordController extends Controller
             ['project_id' => $project->id, 'type' => 'serp_provider'],
             [
                 'workspace_id' => $project->workspace_id,
-                'credentials' => !empty($credentials) ? $credentials : null,
+                'credentials' => ! empty($credentials) ? $credentials : null,
                 'settings' => [
                     'provider' => $validated['provider'],
                 ],
@@ -190,7 +191,9 @@ class KeywordController extends Controller
         $header = fgetcsv($handle);
 
         while (($row = fgetcsv($handle)) !== false) {
-            if (empty($row[0])) continue;
+            if (empty($row[0])) {
+                continue;
+            }
             $kw = trim($row[0]);
             $position = isset($row[1]) && is_numeric($row[1]) ? (int) $row[1] : null;
             $volume = isset($row[2]) && is_numeric($row[2]) ? (int) $row[2] : null;
@@ -238,7 +241,7 @@ class KeywordController extends Controller
                     return new SerpApiProvider($creds['api_key'] ?? null);
                 }
                 if ($providerType === 'mock') {
-                    return new MockSerpProvider();
+                    return new MockSerpProvider;
                 }
                 if ($providerType === 'smart') {
                     return new SmartWebSerpProvider($project);
@@ -248,14 +251,14 @@ class KeywordController extends Controller
 
         // 2. Check Global / Environment Configuration
         $globalType = config('services.serp.provider', env('SERP_PROVIDER'));
-        if ($globalType === 'dataforseo' || (!empty(env('DATAFORSEO_LOGIN')) && !empty(env('DATAFORSEO_PASSWORD')))) {
-            return new DataForSeoProvider();
+        if ($globalType === 'dataforseo' || (! empty(env('DATAFORSEO_LOGIN')) && ! empty(env('DATAFORSEO_PASSWORD')))) {
+            return new DataForSeoProvider;
         }
-        if ($globalType === 'serpapi' || !empty(env('SERPAPI_KEY'))) {
-            return new SerpApiProvider();
+        if ($globalType === 'serpapi' || ! empty(env('SERPAPI_KEY'))) {
+            return new SerpApiProvider;
         }
         if ($globalType === 'mock') {
-            return new MockSerpProvider();
+            return new MockSerpProvider;
         }
 
         // 3. Default: Smart Web SERP Provider (Always working & zero config needed)

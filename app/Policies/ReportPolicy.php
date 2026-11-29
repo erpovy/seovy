@@ -24,12 +24,14 @@ class ReportPolicy
     public function create(User $user): bool
     {
         $workspace = $user->currentWorkspace;
+
         return $workspace && $user->hasRole($workspace, ['owner', 'admin', 'specialist']);
     }
 
     public function delete(User $user, Report $report): bool
     {
         $workspace = $report->workspace;
+
         return $workspace && $user->hasRole($workspace, ['owner', 'admin']);
     }
 }

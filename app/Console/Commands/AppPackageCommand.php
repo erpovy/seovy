@@ -11,29 +11,31 @@ use ZipArchive;
 class AppPackageCommand extends Command
 {
     protected $signature = 'app:package {--ver=1.0.0 : Dağıtım sürüm numarası}';
+
     protected $description = 'CodeCanyon ve yazılım pazaryerleri için temiz, kullanıma hazır kurulum ZIP paketi üretir';
 
     public function handle(): int
     {
         $version = $this->option('ver') ?: '1.0.0';
         $distDir = base_path('dist');
-        $zipFile = $distDir . DIRECTORY_SEPARATOR . "seovy-v{$version}-codecanyon.zip";
-        $stagingDir = $distDir . DIRECTORY_SEPARATOR . "staging";
+        $zipFile = $distDir.DIRECTORY_SEPARATOR."seovy-v{$version}-codecanyon.zip";
+        $stagingDir = $distDir.DIRECTORY_SEPARATOR.'staging';
 
-        $this->info("=================================================");
-        $this->info("   Seovy CodeCanyon Dağıtım Paketi Oluşturucu    ");
+        $this->info('=================================================');
+        $this->info('   Seovy CodeCanyon Dağıtım Paketi Oluşturucu    ');
         $this->info("   Sürüm: v{$version}                            ");
-        $this->info("=================================================");
+        $this->info('=================================================');
 
         // 1. Verify build assets exist
         $buildManifest = public_path('build/manifest.json');
-        if (!file_exists($buildManifest)) {
+        if (! file_exists($buildManifest)) {
             $this->error('Hata: public/build/manifest.json bulunamadı! Lütfen önce `npm run build` çalıştırın.');
+
             return 1;
         }
 
         // 2. Ensure dist and clean staging directory exists
-        if (!is_dir($distDir)) {
+        if (! is_dir($distDir)) {
             mkdir($distDir, 0755, true);
         }
 
@@ -80,11 +82,11 @@ Herhangi bir sorunuzda Envato / CodeCanyon profilimiz üzerinden destek talebi
 açabilirsiniz.
 ================================================================================
 TXT;
-        file_put_contents($distDir . DIRECTORY_SEPARATOR . 'README-INSTALLATION.txt', $readmeContent);
-        file_put_contents($stagingDir . DIRECTORY_SEPARATOR . 'README-INSTALLATION.txt', $readmeContent);
+        file_put_contents($distDir.DIRECTORY_SEPARATOR.'README-INSTALLATION.txt', $readmeContent);
+        file_put_contents($stagingDir.DIRECTORY_SEPARATOR.'README-INSTALLATION.txt', $readmeContent);
 
         $basePath = realpath(base_path());
-        $this->info("Dosyalar taranıyor ve staging alanına kopyalanıyor...");
+        $this->info('Dosyalar taranıyor ve staging alanına kopyalanıyor...');
 
         // Directories / files to strictly exclude from commercial zip
         $excludePatterns = [
@@ -111,7 +113,7 @@ TXT;
         $fileCount = 0;
         foreach ($files as $name => $file) {
             /** @var SplFileInfo $file */
-            if (!$file->isFile()) {
+            if (! $file->isFile()) {
                 continue;
             }
 
@@ -122,7 +124,7 @@ TXT;
             // Check exclusion
             $shouldExclude = false;
             foreach ($excludePatterns as $pattern) {
-                if (preg_match($pattern, '/' . $normalizedPath)) {
+                if (preg_match($pattern, '/'.$normalizedPath)) {
                     $shouldExclude = true;
                     break;
                 }
@@ -132,9 +134,9 @@ TXT;
                 continue;
             }
 
-            $targetPath = $stagingDir . DIRECTORY_SEPARATOR . $relativePath;
+            $targetPath = $stagingDir.DIRECTORY_SEPARATOR.$relativePath;
             $targetDir = dirname($targetPath);
-            if (!is_dir($targetDir)) {
+            if (! is_dir($targetDir)) {
                 mkdir($targetDir, 0755, true);
             }
 
@@ -143,10 +145,10 @@ TXT;
         }
 
         // Add empty directory placeholders in staging
-        @mkdir($stagingDir . '/storage/framework/cache/data', 0755, true);
-        @mkdir($stagingDir . '/storage/framework/sessions', 0755, true);
-        @mkdir($stagingDir . '/storage/framework/views', 0755, true);
-        @mkdir($stagingDir . '/storage/logs', 0755, true);
+        @mkdir($stagingDir.'/storage/framework/cache/data', 0755, true);
+        @mkdir($stagingDir.'/storage/framework/sessions', 0755, true);
+        @mkdir($stagingDir.'/storage/framework/views', 0755, true);
+        @mkdir($stagingDir.'/storage/logs', 0755, true);
 
         // 4. Create ZIP package
         if (file_exists($zipFile)) {
@@ -156,14 +158,16 @@ TXT;
         $this->info("ZIP arşivi oluşturuluyor ({$fileCount} dosya)...");
 
         if (class_exists('ZipArchive')) {
-            $zip = new ZipArchive();
+            $zip = new ZipArchive;
             if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
                 $stagingFiles = new RecursiveIteratorIterator(
                     new RecursiveDirectoryIterator($stagingDir, RecursiveDirectoryIterator::SKIP_DOTS),
                     RecursiveIteratorIterator::LEAVES_ONLY
                 );
                 foreach ($stagingFiles as $name => $file) {
-                    if (!$file->isFile()) continue;
+                    if (! $file->isFile()) {
+                        continue;
+                    }
                     $rel = substr($file->getRealPath(), strlen($stagingDir) + 1);
                     $zip->addFile($file->getRealPath(), str_replace('\\', '/', $rel));
                 }
@@ -172,10 +176,10 @@ TXT;
         } else {
             // Fallback to native Windows/Linux tar command
             $escapedZip = escapeshellarg($zipFile);
-            $cmd = "tar -a -c -f {$escapedZip} -C " . escapeshellarg($stagingDir) . " .";
+            $cmd = "tar -a -c -f {$escapedZip} -C ".escapeshellarg($stagingDir).' .';
             exec($cmd, $output, $returnCode);
 
-            if ($returnCode !== 0 || !file_exists($zipFile)) {
+            if ($returnCode !== 0 || ! file_exists($zipFile)) {
                 // Fallback to powershell Compress-Archive
                 $psCmd = "powershell -Command \"Compress-Archive -Path '{$stagingDir}\\*' -DestinationPath '{$zipFile}' -Force\"";
                 exec($psCmd, $output, $returnCode);
@@ -185,17 +189,18 @@ TXT;
         // Clean up staging directory
         $this->deleteDirectory($stagingDir);
 
-        if (!file_exists($zipFile)) {
-            $this->error("Hata: ZIP paketi üretilemedi.");
+        if (! file_exists($zipFile)) {
+            $this->error('Hata: ZIP paketi üretilemedi.');
+
             return 1;
         }
 
         $zipSizeMb = round(filesize($zipFile) / (1024 * 1024), 2);
         $checksum = hash_file('sha256', $zipFile);
 
-        $this->info("=================================================");
-        $this->info("   Tebrikler! Dağıtım Paketi Hazırlandı!        ");
-        $this->info("=================================================");
+        $this->info('=================================================');
+        $this->info('   Tebrikler! Dağıtım Paketi Hazırlandı!        ');
+        $this->info('=================================================');
         $this->line("Dosya Konumu: <comment>{$zipFile}</comment>");
         $this->line("Toplam Dosya Sayısı: <comment>{$fileCount}</comment>");
         $this->line("Paket Boyutu: <comment>{$zipSizeMb} MB</comment>");
@@ -206,7 +211,7 @@ TXT;
 
     protected function deleteDirectory(string $dir): void
     {
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             return;
         }
 

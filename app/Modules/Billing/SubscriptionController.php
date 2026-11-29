@@ -8,7 +8,6 @@ use App\Models\PaymentGateway;
 use App\Models\PaymentSetting;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
-use App\Models\Workspace;
 use App\Modules\Billing\Services\PaymentSimulationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,7 +25,7 @@ class SubscriptionController extends Controller
         $user = $request->user();
         $workspace = $user->currentWorkspace;
 
-        if (!$workspace) {
+        if (! $workspace) {
             return redirect()->route('workspaces.index');
         }
 
@@ -47,7 +46,7 @@ class SubscriptionController extends Controller
                 'code' => $p->code,
                 'name' => $p->name,
                 'price_raw' => (float) $p->price,
-                'price' => $p->price == 0 ? '0 ₺ / ay' : number_format($p->price, 0, ',', '.') . ' ' . ($p->currency === 'TRY' ? '₺' : $p->currency) . ' / ay',
+                'price' => $p->price == 0 ? '0 ₺ / ay' : number_format($p->price, 0, ',', '.').' '.($p->currency === 'TRY' ? '₺' : $p->currency).' / ay',
                 'currency' => $p->currency,
                 'features' => $p->features ?? [],
                 'limits' => $p->limits ?? [],
@@ -160,11 +159,11 @@ class SubscriptionController extends Controller
 
         // Basic payload validation
         $event = json_decode($payload, true);
-        if (!$event || !isset($event['type'])) {
+        if (! $event || ! isset($event['type'])) {
             return response()->json(['error' => 'Geçersiz webhook verisi'], 400);
         }
 
-        Log::info('Stripe webhook received: ' . $event['type']);
+        Log::info('Stripe webhook received: '.$event['type']);
 
         return response()->json(['received' => true]);
     }

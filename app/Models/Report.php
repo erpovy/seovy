@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Report extends Model
 {
-    use HasFactory, BelongsToWorkspace;
+    use BelongsToWorkspace, HasFactory;
 
     protected $fillable = [
         'workspace_id',
@@ -36,6 +36,6 @@ class Report extends Model
 
     public function isPublicValid(): bool
     {
-        return $this->public_token && (!$this->token_expires_at || $this->token_expires_at->isFuture());
+        return $this->public_token && (! $this->token_expires_at || $this->token_expires_at->isFuture());
     }
 }

@@ -16,6 +16,7 @@ use App\Models\Workspace;
 use App\Modules\Billing\Services\PaymentSimulationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -76,14 +77,14 @@ class AdminController extends Controller
             'currentWorkspace:id,name,slug,owner_id,is_active',
             'workspaces' => function ($q) {
                 $q->select('workspaces.id', 'workspaces.name', 'workspaces.slug', 'workspaces.owner_id', 'workspaces.is_active')
-                  ->with([
-                      'projects' => function ($pq) {
-                          $pq->select('projects.id', 'projects.workspace_id', 'projects.name', 'projects.domain', 'projects.start_url', 'projects.target_country', 'projects.target_language', 'projects.created_at')
-                             ->withCount(['crawls', 'keywords'])
-                             ->with(['latestCrawl']);
-                      }
-                  ]);
-            }
+                    ->with([
+                        'projects' => function ($pq) {
+                            $pq->select('projects.id', 'projects.workspace_id', 'projects.name', 'projects.domain', 'projects.start_url', 'projects.target_country', 'projects.target_language', 'projects.created_at')
+                                ->withCount(['crawls', 'keywords'])
+                                ->with(['latestCrawl']);
+                        },
+                    ]);
+            },
         ])->latest();
 
         // Search filter: user name, email, workspace name, or project domain/name
@@ -91,14 +92,14 @@ class AdminController extends Controller
             $search = trim($request->search);
             $usersQuery->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhereHas('workspaces', function ($wq) use ($search) {
-                      $wq->where('name', 'like', "%{$search}%")
-                         ->orWhereHas('projects', function ($pq) use ($search) {
-                             $pq->where('domain', 'like', "%{$search}%")
-                                ->orWhere('name', 'like', "%{$search}%");
-                         });
-                  });
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhereHas('workspaces', function ($wq) use ($search) {
+                        $wq->where('name', 'like', "%{$search}%")
+                            ->orWhereHas('projects', function ($pq) use ($search) {
+                                $pq->where('domain', 'like', "%{$search}%")
+                                    ->orWhere('name', 'like', "%{$search}%");
+                            });
+                    });
             });
         }
 
@@ -134,11 +135,11 @@ class AdminController extends Controller
             $s = trim($request->sales_search);
             $salesQuery->where(function ($q) use ($s) {
                 $q->where('transaction_id', 'like', "%{$s}%")
-                  ->orWhere('customer_name', 'like', "%{$s}%")
-                  ->orWhere('customer_email', 'like', "%{$s}%")
-                  ->orWhereHas('workspace', function ($wq) use ($s) {
-                      $wq->where('name', 'like', "%{$s}%");
-                  });
+                    ->orWhere('customer_name', 'like', "%{$s}%")
+                    ->orWhere('customer_email', 'like', "%{$s}%")
+                    ->orWhereHas('workspace', function ($wq) use ($s) {
+                        $wq->where('name', 'like', "%{$s}%");
+                    });
             });
         }
 
@@ -352,7 +353,7 @@ class AdminController extends Controller
         ]);
 
         PaymentSetting::set('test_mode', $validated['test_mode']);
-        if (!empty($validated['default_gateway'])) {
+        if (! empty($validated['default_gateway'])) {
             PaymentSetting::set('default_gateway', $validated['default_gateway']);
         }
 
@@ -412,10 +413,10 @@ class AdminController extends Controller
      */
     public function updateLogo(Request $request)
     {
-        \Illuminate\Support\Facades\Log::info('AdminController@updateLogo called', [
+        Log::info('AdminController@updateLogo called', [
             'user' => $request->user()?->only(['id', 'email', 'is_platform_admin']),
             'inputs' => $request->except(['logo_dark_file', 'logo_light_file', 'logo_file', 'favicon_file']),
-            'files' => array_map(fn($f) => ['name' => $f->getClientOriginalName(), 'size' => $f->getSize(), 'mime' => $f->getMimeType()], $request->allFiles()),
+            'files' => array_map(fn ($f) => ['name' => $f->getClientOriginalName(), 'size' => $f->getSize(), 'mime' => $f->getMimeType()], $request->allFiles()),
         ]);
 
         $this->authorizeAdmin($request);
@@ -443,7 +444,7 @@ class AdminController extends Controller
 
         // Filter out non-file strings ('null', '', etc.) for file inputs to prevent validation issues
         foreach (['logo_dark_file', 'logo_light_file', 'logo_file', 'favicon_file'] as $fileKey) {
-            if (!$request->hasFile($fileKey)) {
+            if (! $request->hasFile($fileKey)) {
                 $request->request->remove($fileKey);
             }
         }
@@ -462,7 +463,7 @@ class AdminController extends Controller
         ]);
 
         $destinationPath = public_path('uploads/branding');
-        if (!file_exists($destinationPath)) {
+        if (! file_exists($destinationPath)) {
             mkdir($destinationPath, 0755, true);
         }
 
@@ -473,12 +474,12 @@ class AdminController extends Controller
         if ($request->hasFile('logo_dark_file')) {
             $file = $request->file('logo_dark_file');
             $ext = strtolower($file->getClientOriginalExtension());
-            if (!in_array($ext, $allowedImageExts, true)) {
+            if (! in_array($ext, $allowedImageExts, true)) {
                 return back()->withErrors(['logo_dark_file' => 'Karanlık tema logosu desteklenen formatta olmalıdır: PNG, JPG, JPEG, SVG, WebP.']);
             }
-            $filename = 'logo_dark_' . time() . '_' . Str::random(6) . '.' . $ext;
+            $filename = 'logo_dark_'.time().'_'.Str::random(6).'.'.$ext;
             $file->move($destinationPath, $filename);
-            $logoPath = '/uploads/branding/' . $filename;
+            $logoPath = '/uploads/branding/'.$filename;
             SystemSetting::set('system_logo_dark', $logoPath);
             SystemSetting::set('system_logo', $logoPath);
         } elseif ($request->filled('logo_dark_url')) {
@@ -487,12 +488,12 @@ class AdminController extends Controller
         } elseif ($request->hasFile('logo_file')) {
             $file = $request->file('logo_file');
             $ext = strtolower($file->getClientOriginalExtension());
-            if (!in_array($ext, $allowedImageExts, true)) {
+            if (! in_array($ext, $allowedImageExts, true)) {
                 return back()->withErrors(['logo_file' => 'Logo desteklenen formatta olmalıdır: PNG, JPG, JPEG, SVG, WebP.']);
             }
-            $filename = 'logo_' . time() . '_' . Str::random(6) . '.' . $ext;
+            $filename = 'logo_'.time().'_'.Str::random(6).'.'.$ext;
             $file->move($destinationPath, $filename);
-            $logoPath = '/uploads/branding/' . $filename;
+            $logoPath = '/uploads/branding/'.$filename;
             SystemSetting::set('system_logo_dark', $logoPath);
             SystemSetting::set('system_logo', $logoPath);
         } elseif ($request->filled('logo_url')) {
@@ -504,12 +505,12 @@ class AdminController extends Controller
         if ($request->hasFile('logo_light_file')) {
             $file = $request->file('logo_light_file');
             $ext = strtolower($file->getClientOriginalExtension());
-            if (!in_array($ext, $allowedImageExts, true)) {
+            if (! in_array($ext, $allowedImageExts, true)) {
                 return back()->withErrors(['logo_light_file' => 'Aydınlık tema logosu desteklenen formatta olmalıdır: PNG, JPG, JPEG, SVG, WebP.']);
             }
-            $filename = 'logo_light_' . time() . '_' . Str::random(6) . '.' . $ext;
+            $filename = 'logo_light_'.time().'_'.Str::random(6).'.'.$ext;
             $file->move($destinationPath, $filename);
-            $logoLightPath = '/uploads/branding/' . $filename;
+            $logoLightPath = '/uploads/branding/'.$filename;
             SystemSetting::set('system_logo_light', $logoLightPath);
         } elseif ($request->filled('logo_light_url')) {
             SystemSetting::set('system_logo_light', $validated['logo_light_url']);
@@ -519,12 +520,12 @@ class AdminController extends Controller
         if ($request->hasFile('favicon_file')) {
             $file = $request->file('favicon_file');
             $ext = strtolower($file->getClientOriginalExtension());
-            if (!in_array($ext, $allowedFaviconExts, true)) {
+            if (! in_array($ext, $allowedFaviconExts, true)) {
                 return back()->withErrors(['favicon_file' => 'Favicon desteklenen formatta olmalıdır: ICO, PNG, SVG, WebP.']);
             }
-            $filename = 'favicon_' . time() . '_' . Str::random(6) . '.' . $ext;
+            $filename = 'favicon_'.time().'_'.Str::random(6).'.'.$ext;
             $file->move($destinationPath, $filename);
-            $faviconPath = '/uploads/branding/' . $filename;
+            $faviconPath = '/uploads/branding/'.$filename;
             SystemSetting::set('system_favicon', $faviconPath);
         } elseif ($request->filled('favicon_url')) {
             SystemSetting::set('system_favicon', $validated['favicon_url']);
@@ -577,13 +578,13 @@ class AdminController extends Controller
         if (isset($validated['features_list'])) {
             $cleaned = array_map(function ($item) {
                 return [
-                    'id' => !empty($item['id']) ? $item['id'] : Str::random(8),
+                    'id' => ! empty($item['id']) ? $item['id'] : Str::random(8),
                     'title' => trim($item['title']),
                     'description' => trim($item['description']),
-                    'icon' => !empty($item['icon']) ? trim($item['icon']) : 'Activity',
-                    'color' => !empty($item['color']) ? trim($item['color']) : 'indigo',
-                    'badge' => !empty($item['badge']) ? trim($item['badge']) : null,
-                    'is_active' => isset($item['is_active']) ? (bool)$item['is_active'] : true,
+                    'icon' => ! empty($item['icon']) ? trim($item['icon']) : 'Activity',
+                    'color' => ! empty($item['color']) ? trim($item['color']) : 'indigo',
+                    'badge' => ! empty($item['badge']) ? trim($item['badge']) : null,
+                    'is_active' => isset($item['is_active']) ? (bool) $item['is_active'] : true,
                 ];
             }, $validated['features_list']);
 
@@ -616,7 +617,7 @@ class AdminController extends Controller
 
     protected function authorizeAdmin(Request $request): void
     {
-        if (!$request->user() || !$request->user()->is_platform_admin) {
+        if (! $request->user() || ! $request->user()->is_platform_admin) {
             abort(403, 'Bu sayfaya erişim için platform yöneticisi yetkisi gereklidir.');
         }
     }

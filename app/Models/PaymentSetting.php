@@ -17,16 +17,23 @@ class PaymentSetting extends Model
     public static function get(string $key, $default = null)
     {
         $setting = static::where('key', $key)->first();
-        if (!$setting) {
+        if (! $setting) {
             return $default;
         }
 
         $val = $setting->value;
-        if ($val === 'true') return true;
-        if ($val === 'false') return false;
-        if (is_numeric($val)) return $val + 0;
+        if ($val === 'true') {
+            return true;
+        }
+        if ($val === 'false') {
+            return false;
+        }
+        if (is_numeric($val)) {
+            return $val + 0;
+        }
 
         $decoded = json_decode($val, true);
+
         return (json_last_error() === JSON_ERROR_NONE) ? $decoded : $val;
     }
 
