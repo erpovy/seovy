@@ -2,18 +2,45 @@
 
 namespace App\Modules\Analyzer;
 
+use App\Modules\Analyzer\Rules\HeadingRule;
+use App\Modules\Analyzer\Rules\HreflangRule;
+use App\Modules\Analyzer\Rules\InternalNofollowRule;
+use App\Modules\Analyzer\Rules\JsRenderRule;
+use App\Modules\Analyzer\Rules\MixedContentRule;
+use App\Modules\Analyzer\Rules\MobileRule;
+use App\Modules\Analyzer\Rules\PageContext;
+use App\Modules\Analyzer\Rules\ResponseTimeRule;
+use App\Modules\Analyzer\Rules\SchemaRule;
+use App\Modules\Analyzer\Rules\SocialMetaRule;
+use App\Modules\Analyzer\Rules\TitleBrandRule;
+use App\Modules\Analyzer\Rules\UrlFormatRule;
 use App\Modules\Crawler\SafeHttpResponse;
 use App\Modules\Crawler\UrlNormalizer;
 use Symfony\Component\DomCrawler\Crawler;
 
 class SeoRuleEngine
 {
+    /** Rules added from roadmap phase 3 on live in their own classes; the inline checks below predate them */
+    private const PAGE_RULES = [
+        HeadingRule::class,
+        HreflangRule::class,
+        MixedContentRule::class,
+        SocialMetaRule::class,
+        MobileRule::class,
+        ResponseTimeRule::class,
+        InternalNofollowRule::class,
+        UrlFormatRule::class,
+        TitleBrandRule::class,
+        JsRenderRule::class,
+        SchemaRule::class,
+    ];
+
     /**
      * Analyze a crawled page response and return extracted metadata, links, and SEO findings.
      *
      * @return array{page_data: array, findings: array, discovered_urls: array}
      */
-    public function analyze(SafeHttpResponse $response, string $projectDomain, array $crawlSettings = []): array
+    public function analyze(SafeHttpResponse $response, string $projectDomain, array $crawlSettings = [], ?string $projectName = null): array
     {
         $url = $response->url;
         $statusCode = $response->statusCode;
@@ -48,7 +75,7 @@ class SeoRuleEngine
         }
 
         // Redirect loop or chain check
-        if (!empty($response->redirectHistory)) {
+        if (! empty($response->redirectHistory)) {
             $redirectCount = count($response->redirectHistory);
             if ($redirectCount > 1) {
                 $findings[] = [
@@ -77,7 +104,7 @@ class SeoRuleEngine
         }
 
         // Non-HTML content check (e.g. PDF, Image, etc.)
-        if (!str_contains($contentType, 'text/html') && !empty($contentType)) {
+        if (! str_contains($contentType, 'text/html') && ! empty($contentType)) {
             return [
                 'page_data' => [
                     'url' => $url,
@@ -231,7 +258,7 @@ class SeoRuleEngine
             ];
         } else {
             // Check relative canonical
-            if (!preg_match('/^https?:\/\//i', $canonicalUrl)) {
+            if (! preg_match('/^https?:\/\//i', $canonicalUrl)) {
                 $findings[] = [
                     'rule_code' => 'CANONICAL_RELATIVE',
                     'category' => 'indexability',
@@ -323,17 +350,17 @@ class SeoRuleEngine
 
         // Helper to recursively find all @type declarations
         $extractTypes = function ($item) use (&$extractTypes, &$schemaTypes) {
-            if (!is_array($item)) {
+            if (! is_array($item)) {
                 return;
             }
             if (isset($item['@type'])) {
                 if (is_array($item['@type'])) {
                     foreach ($item['@type'] as $t) {
-                        if (is_string($t) && !empty(trim($t))) {
+                        if (is_string($t) && ! empty(trim($t))) {
                             $schemaTypes[] = trim($t);
                         }
                     }
-                } elseif (is_string($item['@type']) && !empty(trim($item['@type']))) {
+                } elseif (is_string($item['@type']) && ! empty(trim($item['@type']))) {
                     $schemaTypes[] = trim($item['@type']);
                 }
             }
@@ -348,7 +375,7 @@ class SeoRuleEngine
         $jsonLdNodes = $dom->filter('script[type="application/ld+json"]');
         $jsonLdNodes->each(function (Crawler $node) use (&$schemaTypes, &$findings, $extractTypes) {
             $jsonString = trim($node->text());
-            if (!empty($jsonString)) {
+            if (! empty($jsonString)) {
                 $data = json_decode($jsonString, true);
                 if (json_last_error() !== JSON_ERROR_NONE) {
                     $findings[] = [
@@ -369,10 +396,10 @@ class SeoRuleEngine
         // 10b. Microdata [itemtype]
         $dom->filter('[itemtype]')->each(function (Crawler $node) use (&$schemaTypes) {
             $itemtype = $node->attr('itemtype');
-            if (!empty($itemtype)) {
+            if (! empty($itemtype)) {
                 $parts = explode('/', rtrim($itemtype, '/'));
                 $type = end($parts);
-                if (!empty($type) && is_string($type)) {
+                if (! empty($type) && is_string($type)) {
                     $schemaTypes[] = trim($type);
                 }
             }
@@ -413,29 +440,39 @@ class SeoRuleEngine
 
         $discoveredUrls = array_values(array_unique($discoveredUrls));
 
+        $pageData = [
+            'url' => $url,
+            'url_hash' => UrlNormalizer::getHash($url),
+            'path' => parse_url($url, PHP_URL_PATH) ?: '/',
+            'status_code' => $statusCode,
+            'content_type' => $contentType,
+            'response_time_ms' => $response->responseTimeMs,
+            'title' => $title,
+            'meta_description' => $metaDescription,
+            'canonical_url' => $canonicalUrl,
+            'robots_meta' => $robotsMeta,
+            'is_indexable' => $isIndexable,
+            'h1_count' => $h1Count,
+            'h1_tags' => $h1Tags,
+            'depth' => 0,
+            'inlinks_count' => 0, // filled site-wide by SiteAuditor after the crawl
+            'outlinks_count' => $outlinksCount,
+            'word_count' => $wordCount,
+            'schema_types' => array_values(array_unique($schemaTypes)),
+            'raw_headers' => $headers,
+            'content_hash' => hash('sha256', $body),
+        ] + PageExtractor::extract($dom, $url, $projectDomain);
+
+        // Content rules only make sense for pages that actually served content
+        if ($statusCode === 200) {
+            $context = new PageContext($url, $dom, $pageData, $projectDomain, $projectName, $crawlSettings);
+            foreach (self::PAGE_RULES as $rule) {
+                array_push($findings, ...(new $rule)->check($context));
+            }
+        }
+
         return [
-            'page_data' => [
-                'url' => $url,
-                'url_hash' => UrlNormalizer::getHash($url),
-                'path' => parse_url($url, PHP_URL_PATH) ?: '/',
-                'status_code' => $statusCode,
-                'content_type' => $contentType,
-                'response_time_ms' => $response->responseTimeMs,
-                'title' => $title,
-                'meta_description' => $metaDescription,
-                'canonical_url' => $canonicalUrl,
-                'robots_meta' => $robotsMeta,
-                'is_indexable' => $isIndexable,
-                'h1_count' => $h1Count,
-                'h1_tags' => $h1Tags,
-                'depth' => 0,
-                'inlinks_count' => 0, // filled site-wide by SiteAuditor after the crawl
-                'outlinks_count' => $outlinksCount,
-                'word_count' => $wordCount,
-                'schema_types' => array_values(array_unique($schemaTypes)),
-                'raw_headers' => $headers,
-                'content_hash' => hash('sha256', $body),
-            ] + PageExtractor::extract($dom, $url, $projectDomain),
+            'page_data' => $pageData,
             'findings' => $findings,
             'discovered_urls' => $discoveredUrls,
         ];
@@ -465,32 +502,5 @@ class SeoRuleEngine
         }
 
         return (int) preg_match_all('/(?<![\p{L}\p{N}])'.preg_quote($phrase, '/').'(?![\p{L}\p{N}])/u', mb_strtolower($text));
-    }
-
-    /**
-     * Compute explainable SEO Health Score (0-100).
-     *
-     * Formula:
-     * Base: 100
-     * Deductions per unique page/issue:
-     * - Critical: 5 points
-     * - Warning: 2 points
-     * - Notice: 0.5 points
-     * Weighted by total crawled pages.
-     */
-    public static function calculateHealthScore(int $totalPages, int $criticalCount, int $warningCount, int $noticeCount): float
-    {
-        if ($totalPages <= 0) {
-            return 100.0;
-        }
-
-        $totalPenalty = ($criticalCount * 5.0) + ($warningCount * 2.0) + ($noticeCount * 0.5);
-
-        // Normalize penalty against total pages so larger sites aren't penalized disproportionately
-        $normalizedPenalty = $totalPenalty / max(1, log($totalPages + 1, 2));
-
-        $score = max(0.0, min(100.0, 100.0 - $normalizedPenalty));
-
-        return round($score, 1);
     }
 }

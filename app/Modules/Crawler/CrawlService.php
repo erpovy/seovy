@@ -7,21 +7,22 @@ use App\Models\Crawl;
 use App\Models\CrawledPage;
 use App\Models\Project;
 use App\Models\SeoFinding;
+use App\Modules\Analyzer\HealthScore;
 use App\Modules\Analyzer\SeoRuleEngine;
 use App\Modules\Analyzer\SiteAuditor;
-use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class CrawlService
 {
     protected SafeHttpClient $httpClient;
+
     protected SeoRuleEngine $ruleEngine;
 
     public function __construct(?SafeHttpClient $httpClient = null, ?SeoRuleEngine $ruleEngine = null)
     {
-        $this->httpClient = $httpClient ?? new SafeHttpClient();
-        $this->ruleEngine = $ruleEngine ?? new SeoRuleEngine();
+        $this->httpClient = $httpClient ?? new SafeHttpClient;
+        $this->ruleEngine = $ruleEngine ?? new SeoRuleEngine;
     }
 
     /**
@@ -89,7 +90,7 @@ class CrawlService
                     $crawlDelay = $robotsParser->getCrawlDelay();
                 }
             } catch (\Throwable $e) {
-                Log::info("Robots.txt okunamadı ({$domain}): " . $e->getMessage());
+                Log::info("Robots.txt okunamadı ({$domain}): ".$e->getMessage());
             }
         }
 
@@ -131,19 +132,20 @@ class CrawlService
             $visitedUrls[$urlHash] = true;
 
             // Check robots.txt rules
-            if ($robotsParser && !$robotsParser->isAllowed($url, $settings['user_agent'])) {
+            if ($robotsParser && ! $robotsParser->isAllowed($url, $settings['user_agent'])) {
                 continue;
             }
 
             try {
                 $response = $this->httpClient->get($url);
             } catch (\Throwable $e) {
-                Log::warning("Crawl hatası ({$url}): " . $e->getMessage());
+                Log::warning("Crawl hatası ({$url}): ".$e->getMessage());
                 // Unreachable pages are the worst issues; record them instead of dropping them.
                 $pageIds[$urlHash] = $this->storeUnreachablePage($crawl, $project, $url, $depth, $e->getMessage());
                 $pages[$urlHash] = ['url' => $url, 'status' => 0, 'indexable' => false, 'html' => false, 'title' => null, 'meta' => null, 'content_hash' => null, 'canonical' => null];
                 $crawl->increment('pages_crawled');
                 usleep($delayUs);
+
                 continue;
             }
 
@@ -153,13 +155,14 @@ class CrawlService
                 $redirects[$urlHash] = $finalHash;
                 if (isset($visitedUrls[$finalHash]) || ! UrlNormalizer::isInternal($response->url, $domain)) {
                     usleep($delayUs);
+
                     continue;
                 }
                 $visitedUrls[$finalHash] = true;
             }
 
             try {
-                $analysis = $this->ruleEngine->analyze($response, $domain, $settings);
+                $analysis = $this->ruleEngine->analyze($response, $domain, $settings + config('seo', []), $project->name);
 
                 $crawledPage = DB::transaction(function () use ($crawl, $project, $analysis, $depth) {
                     $pageData = $analysis['page_data'];
@@ -193,6 +196,10 @@ class CrawlService
                     'meta' => $pageData['meta_description'],
                     'content_hash' => $pageData['content_hash'],
                     'canonical' => $pageData['canonical_url'],
+                    'hreflang' => array_values(array_filter(array_map(
+                        fn (array $alt) => UrlNormalizer::resolveRelativeUrl($pageData['url'], $alt['href']),
+                        $pageData['hreflang'] ?? []
+                    ))),
                 ];
                 $links[$finalHash] = $analysis['discovered_urls'];
 
@@ -210,7 +217,7 @@ class CrawlService
                     }
                 }
             } catch (\Throwable $e) {
-                Log::warning("Crawl analiz hatası ({$url}): " . $e->getMessage());
+                Log::warning("Crawl analiz hatası ({$url}): ".$e->getMessage());
             }
 
             // Respect rate limit and robots.txt Crawl-delay
@@ -218,7 +225,7 @@ class CrawlService
         }
 
         // 2b. Site-wide rules: link graph, duplicates, canonical and sitemap consistency
-        $siteAudit = (new SiteAuditor())->audit(
+        $siteAudit = (new SiteAuditor)->audit(
             $pages, $links, $redirects, $sitemapUrls,
             empty($queue) && empty($sitemapQueue),
             UrlNormalizer::getHash($startUrl)
@@ -244,12 +251,11 @@ class CrawlService
         $warningCount = $crawl->findings()->where('severity', 'warning')->count();
         $noticeCount = $crawl->findings()->where('severity', 'notice')->count();
 
-        $healthScore = SeoRuleEngine::calculateHealthScore(
+        $health = HealthScore::calculate(
             $crawl->pages_crawled,
-            $criticalCount,
-            $warningCount,
-            $noticeCount
+            $crawl->findings()->toBase()->get(['category', 'severity', 'crawled_page_id', 'rule_code'])
         );
+        $healthScore = $health['score'];
 
         $crawl->update([
             'status' => $crawl->status === 'running' ? 'completed' : $crawl->status,
@@ -260,6 +266,7 @@ class CrawlService
                 'critical_count' => $criticalCount,
                 'warning_count' => $warningCount,
                 'notice_count' => $noticeCount,
+                'category_scores' => $health['categories'],
                 'status_codes' => $crawl->pages()->selectRaw('status_code, count(*) as count')->groupBy('status_code')->pluck('count', 'status_code'),
             ],
         ]);

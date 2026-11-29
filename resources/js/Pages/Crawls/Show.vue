@@ -59,10 +59,39 @@ const props = defineProps<{
         category?: string;
         search?: string;
         status_code?: number;
+        rule_code?: string;
+    };
+    issueGroups: Array<{
+        rule_code: string;
+        category: string;
+        title: string;
+        severity: 'critical' | 'warning' | 'notice';
+        impact: number;
+        effort: number;
+        affected_pages_count: number;
+        findings_count: number;
+        sample_urls: string[];
+    }>;
+    scoreWeights: {
+        severity: Record<string, number>;
+        category: Record<string, number>;
     };
 }>();
 
-const activeTab = ref<'findings' | 'pages'>('findings');
+// Grouped view is the default; a filtered request (rule, severity, search) lands on the detailed list
+const hasListFilter = !!(props.filters.rule_code || props.filters.severity || props.filters.search || props.filters.category);
+const activeTab = ref<'groups' | 'findings' | 'pages'>(hasListFilter ? 'findings' : 'groups');
+const categoryScores = computed<Record<string, number>>(() => props.crawl.summary?.category_scores ?? {});
+const severityDot: Record<string, string> = { critical: 'bg-rose-500', warning: 'bg-amber-500', notice: 'bg-indigo-500' };
+const scoreColor = (score: number) => (score >= 80 ? 'bg-emerald-500' : score >= 60 ? 'bg-amber-500' : 'bg-rose-500');
+
+const filterRule = (ruleCode?: string) => {
+    router.get(
+        `/projects/${props.project.id}/crawls/${props.crawl.id}`,
+        { rule_code: ruleCode || undefined },
+        { preserveState: false, replace: true }
+    );
+};
 const currentStatus = ref(props.crawl.status);
 const pagesCrawled = ref(props.crawl.pages_crawled);
 const healthScore = ref(props.crawl.health_score);
@@ -139,6 +168,7 @@ const applyFilters = (newSeverity?: string) => {
         {
             severity: severityVal || undefined,
             category: props.filters.category || undefined,
+            rule_code: props.filters.rule_code || undefined,
             search: searchQuery.value.trim() || undefined,
         },
         {
@@ -345,8 +375,39 @@ const formatEvidenceSummary = (finding: any) => {
                 </div>
             </div>
 
+            <!-- Category score breakdown and formula -->
+            <details v-if="Object.keys(categoryScores).length" class="group rounded-2xl bg-slate-900/50 border border-slate-800/80 p-4">
+                <summary class="cursor-pointer text-xs font-semibold text-slate-300 select-none">
+                    {{ t('crawls.score_how') }}
+                </summary>
+                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div v-for="(score, category) in categoryScores" :key="category" class="space-y-1.5">
+                        <div class="flex items-baseline justify-between text-xs">
+                            <span class="font-semibold text-white capitalize">{{ category }}</span>
+                            <span class="text-slate-400">
+                                <span class="text-white font-bold">{{ score }}</span>
+                                · {{ t('crawls.score_weight', { weight: scoreWeights.category[category] ?? 0 }) }}
+                            </span>
+                        </div>
+                        <div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden">
+                            <div class="h-1.5 rounded-full" :class="scoreColor(score)" :style="{ width: `${score}%` }"></div>
+                        </div>
+                    </div>
+                </div>
+                <p class="mt-4 text-[11px] text-slate-500 leading-relaxed">
+                    {{ t('crawls.score_formula', scoreWeights.severity) }}
+                </p>
+            </details>
+
             <!-- View Mode Switcher Tabs (Findings vs Pages) -->
             <div class="flex items-center space-x-3 border-b border-slate-800 pb-3">
+                <button
+                    @click="activeTab = 'groups'"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
+                    :class="activeTab === 'groups' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white bg-slate-900/60'"
+                >
+                    {{ t('crawls.tab_groups') }} ({{ issueGroups.length }})
+                </button>
                 <button
                     @click="activeTab = 'findings'"
                     class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
@@ -363,8 +424,45 @@ const formatEvidenceSummary = (finding: any) => {
                 </button>
             </div>
 
+            <!-- Issue Groups Tab: one row per rule, worst first -->
+            <div v-if="activeTab === 'groups'" class="space-y-2">
+                <div v-if="issueGroups.length === 0" class="p-8 text-center text-xs text-slate-500 rounded-2xl bg-slate-900/40 border border-slate-800/80">
+                    {{ t('crawls.groups_empty') }}
+                </div>
+                <button
+                    v-for="group in issueGroups"
+                    :key="group.rule_code"
+                    type="button"
+                    @click="filterRule(group.rule_code)"
+                    class="w-full text-left p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80 hover:border-indigo-500/50 focus:outline-none focus-visible:border-indigo-500 transition-colors"
+                >
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2 h-2 rounded-full shrink-0" :class="severityDot[group.severity]"></span>
+                            <span class="font-semibold text-sm text-white truncate">{{ group.title }}</span>
+                            <span class="text-[10px] font-mono text-slate-500 shrink-0">{{ group.rule_code }}</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-[11px] text-slate-400 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 capitalize">{{ group.category }}</span>
+                            <span>{{ t('crawls.group_impact', { impact: group.impact, effort: group.effort }) }}</span>
+                            <span class="font-bold text-white">{{ t('crawls.group_pages', { count: group.affected_pages_count }) }}</span>
+                        </div>
+                    </div>
+                    <div v-if="group.sample_urls.length" class="mt-2 flex flex-wrap gap-1.5">
+                        <span v-for="url in group.sample_urls" :key="url" class="text-[11px] text-slate-500 truncate max-w-xs">{{ formatUrlPath(url) }}</span>
+                    </div>
+                </button>
+            </div>
+
             <!-- Findings View Tab -->
             <div v-if="activeTab === 'findings'" class="space-y-4">
+                <div v-if="filters.rule_code" class="flex items-center gap-2 text-xs">
+                    <span class="text-slate-400">{{ t('crawls.filter_rule') }}:</span>
+                    <span class="font-mono text-white">{{ filters.rule_code }}</span>
+                    <button type="button" @click="filterRule()" class="flex items-center gap-1 text-slate-400 hover:text-white">
+                        <X class="w-3.5 h-3.5" /> {{ t('crawls.clear_rule_filter') }}
+                    </button>
+                </div>
                 <!-- Search and Filters Bar -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/40 p-3 rounded-2xl border border-slate-800/80">
                     <!-- Severity Filter Pills -->

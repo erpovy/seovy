@@ -46,3 +46,29 @@ app/
 | Rapor PDF / CSV İndirme | ✓ | ✓ | ✓ | ✓ |
 
 Platform Yöneticisi (`is_platform_admin = true`) rolü ise çalışma alanı rollerinden tamamen ayrı olup tüm sistemi denetleme ve platform genelinde yönetim yetkisine sahiptir.
+
+## 4. Sağlık Puanı (Health Score) Formülü
+
+Kaynak: `app/Modules/Analyzer/HealthScore.php`. Tarama sayfasındaki "Puan nasıl hesaplandı?" paneli aynı ağırlıkları gösterir.
+
+1. Her bulgu bir kategoriye aittir. Kategoriler: crawlability, indexability, meta, content, links, performance, security.
+2. Aynı sayfadaki aynı kural bir kez sayılır. Örneğin bir sayfadaki 10 boş çapa metni tek sorundur. Sayılan değer o kuralın en ağır severity puanıdır:
+   - kritik = 10
+   - uyarı = 4
+   - bilgi = 1
+3. Kategori puanı şöyle hesaplanır:
+   - `ceza = toplam puan ÷ (taranan sayfa × 10)`
+   - `kategori puanı = 100 × (1 − min(1, ceza))`
+
+   Örnek: her sayfada bir kritik sorun olan kategori 0 alır. Her sayfada bir uyarı varsa 60, her sayfada bir bilgi varsa 90 alır.
+4. Genel puan, kategori puanlarının ağırlıklı ortalamasıdır. Ağırlıklar:
+   - crawlability 20
+   - indexability 20
+   - meta 15
+   - content 15
+   - links 10
+   - performance 10
+   - security 10
+5. `ai` kategorisi, Faz 4'te AI bulguları üretilmeye başlayınca ağırlıkla eklenecek.
+
+Kategori puanları `crawls.summary.category_scores` alanında saklanır.

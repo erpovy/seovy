@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Modules\Analyzer\HealthScore;
 use App\Modules\Analyzer\SeoRuleEngine;
 use App\Modules\Crawler\SafeHttpResponse;
 use PHPUnit\Framework\TestCase;
@@ -13,7 +14,7 @@ class SeoRulesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->engine = new SeoRuleEngine();
+        $this->engine = new SeoRuleEngine;
     }
 
     public function test_extract_text_ignores_markup_and_separates_block_tags(): void
@@ -107,15 +108,21 @@ class SeoRulesTest extends TestCase
         $this->assertContains('IMAGES_MISSING_ALT', $ruleCodes);
     }
 
-    public function test_health_score_calculation_formula(): void
+    public function test_category_health_score_formula(): void
     {
-        // 100 pages, 0 issues -> 100%
-        $perfectScore = SeoRuleEngine::calculateHealthScore(100, 0, 0, 0);
-        $this->assertEquals(100.0, $perfectScore);
+        $perfect = HealthScore::calculate(10, []);
+        $this->assertSame(100.0, $perfect['score']);
+        $this->assertSame(100.0, $perfect['categories']['meta']);
 
-        // With critical penalty
-        $penalizedScore = SeoRuleEngine::calculateHealthScore(100, 5, 2, 1);
-        $this->assertLessThan(100.0, $penalizedScore);
-        $this->assertGreaterThan(0.0, $penalizedScore);
+        // 2 pages: one critical meta issue (10 pts of 20 max) -> meta 50; the repeated rule on page 1 counts once
+        $result = HealthScore::calculate(2, [
+            ['category' => 'meta', 'severity' => 'critical', 'crawled_page_id' => 1, 'rule_code' => 'TITLE_MISSING'],
+            ['category' => 'links', 'severity' => 'notice', 'crawled_page_id' => 1, 'rule_code' => 'LINK_EMPTY_ANCHOR'],
+            ['category' => 'links', 'severity' => 'notice', 'crawled_page_id' => 1, 'rule_code' => 'LINK_EMPTY_ANCHOR'],
+        ]);
+        $this->assertSame(50.0, $result['categories']['meta']);
+        $this->assertSame(95.0, $result['categories']['links']);
+        // (50 × 15 + 95 × 10 + 100 × 75) / 100
+        $this->assertSame(92.0, $result['score']);
     }
 }

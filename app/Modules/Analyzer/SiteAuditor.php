@@ -13,7 +13,7 @@ class SiteAuditor
     private const EVIDENCE_LIMIT = 20;
 
     /**
-     * @param  array<string, array{url: string, status: int, indexable: bool, html: bool, title: ?string, meta: ?string, content_hash: ?string, canonical: ?string}>  $pages  keyed by final URL hash
+     * @param  array<string, array{url: string, status: int, indexable: bool, html: bool, title: ?string, meta: ?string, content_hash: ?string, canonical: ?string, hreflang?: string[]}>  $pages  keyed by final URL hash
      * @param  array<string, string[]>  $links  source page hash => internal target URLs
      * @param  array<string, string>  $redirects  requested URL hash => final URL hash
      * @param  array<string, string>  $sitemapUrls  URL hash => URL
@@ -163,6 +163,33 @@ class SiteAuditor
                     'description' => 'Sitemap\'teki bu URL yönleniyor, hata döndürüyor veya noindex. Sitemap yalnızca indekslenmesi istenen nihai URL\'leri içermelidir.',
                     'evidence' => ['sitemap_url' => $url, 'problem' => $problem],
                     'recommendation' => 'URL\'yi sitemap\'ten çıkarın veya nihai, indekslenebilir adresiyle değiştirin.',
+                ]];
+            }
+        }
+
+        // hreflang must be reciprocal: if A lists B as an alternate, B must list A back
+        foreach ($pages as $hash => $page) {
+            $missingReturn = [];
+            foreach ($page['hreflang'] ?? [] as $alternateUrl) {
+                $target = $resolve(UrlNormalizer::getHash($alternateUrl));
+                $targetPage = $pages[$target] ?? null;
+                if ($target === $hash || ! $targetPage || $targetPage['status'] !== 200) {
+                    continue;
+                }
+                $returnHashes = array_map(fn (string $url) => $resolve(UrlNormalizer::getHash($url)), $targetPage['hreflang'] ?? []);
+                if (! in_array($hash, $returnHashes, true)) {
+                    $missingReturn[] = $targetPage['url'];
+                }
+            }
+            if ($missingReturn) {
+                $findings[] = ['page' => $hash, 'finding' => [
+                    'rule_code' => 'HREFLANG_NO_RETURN',
+                    'category' => 'indexability',
+                    'severity' => 'warning',
+                    'title' => 'hreflang Geri Dönüş Bağlantısı Yok',
+                    'description' => 'Bu sayfanın alternatif olarak gösterdiği dil sürümleri bu sayfaya geri hreflang vermiyor. Google karşılıklı olmayan hreflang çiftlerini yok sayar.',
+                    'evidence' => ['alternates_without_return' => array_slice(array_values(array_unique($missingReturn)), 0, self::EVIDENCE_LIMIT)],
+                    'recommendation' => 'Her dil sürümüne, kümedeki tüm sürümleri (kendisi dahil) listeleyen aynı hreflang setini ekleyin.',
                 ]];
             }
         }

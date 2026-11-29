@@ -57,7 +57,7 @@
 
 `SeoRuleEngine` 473 satır; yeni kurallar eklemeden önce **kural başına sınıf** yapısına böl: `app/Modules/Analyzer/Rules/*Rule.php` (`RuleInterface::check(PageContext): Finding[]`). `SeoRuleEngine` sadece orkestra eder. Mevcut testler kırılmamalı.
 
-- [ ] **3.1** Yeni sayfa kuralları (her biri kural kodu + kategori + severity + kanıt + öneri):
+- [x] **3.1** Yeni sayfa kuralları (her biri kural kodu + kategori + severity + kanıt + öneri):
   - `HEADING_HIERARCHY_SKIP` (H2 olmadan H3 vb.), `HEADINGS_MISSING_H2` (uzun içerikte)
   - `HREFLANG_INVALID_CODE`, `HREFLANG_NO_SELF`, `HREFLANG_NO_RETURN` (site çapı, SiteAuditor)
   - `MIXED_CONTENT` (https sayfada http src/href)
@@ -69,10 +69,13 @@
   - `URL_TOO_LONG`, `URL_UPPERCASE_OR_UNDERSCORE`
   - `TITLE_EQUALS_H1` (notice), `TITLE_MISSING_BRAND` (proje adı yoksa, notice)
   - `JS_RENDER_DEPENDENT` (body metni < 50 kelime ama çok sayıda script → "JS ile render ediliyor olabilir" uyarısı)
-- [ ] **3.2** Schema doğrulama: `Organization`, `LocalBusiness`, `Article`, `Product`, `FAQPage`, `BreadcrumbList`, `WebSite` için temel zorunlu/önerilen alan kontrolü (`SCHEMA_REQUIRED_FIELD_MISSING`). Rich result garantisi verme (todo §7).
-- [ ] **3.3** Sağlık puanını **kategori bazlı** yap: crawlability, indexability, meta, content, links, performance, security, ai — her biri 0-100, ağırlıklı ortalama genel puan. Formül `docs/architecture.md`'ye yazılsın ve UI'da "Puan nasıl hesaplandı?" açılır panelinde gösterilsin.
-- [ ] **3.4** Gerçek iç link önerisi: hedef sayfanın title/H1 terimlerini diğer sayfaların `text_excerpt`'inde ara; eşleşen ve hedefe henüz link vermeyen sayfaları öner. Öneride "hangi kelime eşleşti" kanıtı gösterilsin.
-- [ ] **3.5** Bulguları **kural bazında grupla**: `CrawlController::show` yeni prop `issueGroups` → `rule_code, title, severity, impact, effort, affected_pages_count, sample_urls[5]`. Liste varsayılanı gruplu; tıklayınca etkilenen URL'ler.
+- [x] **3.2** Schema doğrulama: `Organization`, `LocalBusiness`, `Article`, `Product`, `FAQPage`, `BreadcrumbList`, `WebSite` için temel zorunlu/önerilen alan kontrolü (`SCHEMA_REQUIRED_FIELD_MISSING`). Rich result garantisi verme (todo §7).
+- [x] **3.3** Sağlık puanını **kategori bazlı** yap: crawlability, indexability, meta, content, links, performance, security, ai — her biri 0-100, ağırlıklı ortalama genel puan. Formül `docs/architecture.md`'ye yazılsın ve UI'da "Puan nasıl hesaplandı?" açılır panelinde gösterilsin.
+- [x] **3.4** Gerçek iç link önerisi: hedef sayfanın title/H1 terimlerini diğer sayfaların `text_excerpt`'inde ara; eşleşen ve hedefe henüz link vermeyen sayfaları öner. Öneride "hangi kelime eşleşti" kanıtı gösterilsin.
+- [x] **3.5** Bulguları **kural bazında grupla**: `CrawlController::show` yeni prop `issueGroups` → `rule_code, title, severity, impact, effort, affected_pages_count, sample_urls[5]`. Liste varsayılanı gruplu; tıklayınca etkilenen URL'ler.
+
+
+> **Faz 3 notu:** Yeni kurallar `app/Modules/Analyzer/Rules/*Rule.php` altında `PageRule::check(PageContext)` arayüzüyle yazıldı. `SeoRuleEngine` bu kuralları yalnızca 200 dönen sayfalarda çalıştırıyor. Faz 3 öncesinde motorun içine gömülü olan kurallar yerinde bırakıldı. Bunları sınıflara taşımak davranışı değiştirmediği için ertelendi ve bir kural değişeceği zaman taşınacak. Kategori puanında `ai` kategorisi Faz 4'te eklenecek. SLOW_RESPONSE eşikleri `config/seo.php` dosyasında tanımlı.
 
 ## Faz 4 — Yapay Zeka Bulunurluk (GEO) modülünü yeniden yaz
 

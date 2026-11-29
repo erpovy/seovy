@@ -7,6 +7,7 @@ use App\Jobs\ProcessCrawlJob;
 use App\Models\Crawl;
 use App\Models\Project;
 use App\Models\SeoFinding;
+use App\Modules\Analyzer\HealthScore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -33,6 +34,7 @@ class CrawlController extends Controller
         if ($stuckPending && config('queue.default') === 'sync') {
             // Immediately execute the pending crawl directly
             $this->crawlService->executeCrawl($stuckPending);
+
             return redirect()->route('crawls.show', [$project->id, $stuckPending->id])
                 ->with('success', 'Bekleyen tarama tamamlandı.');
         }
@@ -94,16 +96,20 @@ class CrawlController extends Controller
             $findingsQuery->where('category', $request->category);
         }
 
+        if ($request->filled('rule_code')) {
+            $findingsQuery->where('rule_code', $request->rule_code);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $findingsQuery->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('rule_code', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhereHas('page', function ($pq) use ($search) {
-                      $pq->where('url', 'like', "%{$search}%")
-                         ->orWhere('title', 'like', "%{$search}%");
-                  });
+                    ->orWhere('rule_code', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhereHas('page', function ($pq) use ($search) {
+                        $pq->where('url', 'like', "%{$search}%")
+                            ->orWhere('title', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -129,8 +135,39 @@ class CrawlController extends Controller
             'findings' => $findings,
             'pages' => $pages,
             'severityCounts' => $severityCounts,
-            'filters' => $request->only(['severity', 'category', 'search', 'status_code']),
+            'issueGroups' => $this->issueGroups($crawl),
+            'scoreWeights' => ['severity' => HealthScore::SEVERITY_WEIGHTS, 'category' => HealthScore::CATEGORY_WEIGHTS],
+            'filters' => $request->only(['severity', 'category', 'search', 'status_code', 'rule_code']),
         ]);
+    }
+
+    /**
+     * One row per rule: how many pages it hits and a few example URLs, worst first.
+     */
+    private function issueGroups(Crawl $crawl): array
+    {
+        $severityRank = ['critical' => 3, 'warning' => 2, 'notice' => 1];
+        $groups = $crawl->findings()->toBase()
+            ->selectRaw('rule_code, category, MIN(title) as title, MAX(impact) as impact, MIN(effort) as effort, COUNT(DISTINCT crawled_page_id) as affected_pages_count, COUNT(*) as findings_count')
+            ->selectRaw("MAX(CASE severity WHEN 'critical' THEN 3 WHEN 'warning' THEN 2 ELSE 1 END) as severity_rank")
+            ->groupBy('rule_code', 'category')
+            ->get();
+
+        // shortcut: one sample query per rule; rule count is bounded by the rule catalog (~50), not by crawl size
+        return $groups->map(fn ($group) => [
+            'rule_code' => $group->rule_code,
+            'category' => $group->category,
+            'title' => $group->title,
+            'severity' => array_search((int) $group->severity_rank, $severityRank, true) ?: 'notice',
+            'impact' => (int) $group->impact,
+            'effort' => (int) $group->effort,
+            'affected_pages_count' => (int) $group->affected_pages_count,
+            'findings_count' => (int) $group->findings_count,
+            'sample_urls' => $crawl->pages()->toBase()
+                ->whereIn('id', SeoFinding::query()->select('crawled_page_id')->where('crawl_id', $crawl->id)->where('rule_code', $group->rule_code))
+                ->limit(5)->pluck('url')->all(),
+        ])->sortByDesc(fn ($g) => [$severityRank[$g['severity']], $g['impact'], $g['affected_pages_count']])
+            ->values()->all();
     }
 
     /**
