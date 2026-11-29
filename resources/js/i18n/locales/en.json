@@ -1148,5 +1148,17 @@
     "security_badge": "Privacy",
     "security_title": "Complete Data Privacy & Security",
     "security_desc": "Self-hosted software architecture keeping your data secure on your own servers without sharing with third parties."
+  },
+  "ai_assist": {
+    "confirm": "This AI request uses tokens from your monthly budget ({remaining} left). Continue?",
+    "failed": "The AI suggestion could not be generated.",
+    "disabled": "AI suggestions are not configured (AI_API_KEY).",
+    "remaining": "{remaining} tokens left this month",
+    "review_note": "Draft - review before using",
+    "copy": "Copy",
+    "finding_fix": "Suggest a fix with AI",
+    "page_faq": "Draft FAQ with AI",
+    "llms_txt": "Improve descriptions with AI",
+    "organization_schema": "Draft Organization schema with AI"
   }
 }

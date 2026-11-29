@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import AiAssistPanel from '@/Components/AiAssistPanel.vue';
 import {
     Sparkles,
     Bot,
@@ -259,6 +260,8 @@ const copyLlms = () => {
                             <div class="flex justify-between"><span class="text-slate-400">{{ t('ai_seo.contact_page') }}</span><span :class="audit.schema.contact_page ? 'text-emerald-400' : 'text-rose-400'">{{ audit.schema.contact_page ? '✓' : '—' }}</span></div>
                             <div class="flex justify-between"><span class="text-slate-400">{{ t('ai_seo.nap') }}</span><span :class="audit.schema.nap_consistent ? 'text-emerald-400' : 'text-amber-400'">{{ audit.schema.phones.length ? audit.schema.phones.join(' / ') : '—' }}</span></div>
                         </div>
+                        <AiAssistPanel :endpoint="`/projects/${project.id}/ai-assist/organization-schema`" :label="t('ai_assist.organization_schema')" />
+
                     </div>
 
                     <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-3 text-xs">
@@ -340,6 +343,7 @@ const copyLlms = () => {
                         </div>
                     </div>
                     <pre class="p-5 rounded-2xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-[420px]">{{ generatedLlmsTxt }}</pre>
+                    <AiAssistPanel :endpoint="`/projects/${project.id}/ai-assist/llms-txt`" :label="t('ai_assist.llms_txt')" />
                     <div class="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/20 text-[11px] flex items-start space-x-3 text-slate-400">
                         <AlertCircle class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
                         <p>{{ t('ai_seo.utf8_hint') }} <code class="text-indigo-300 font-mono">AddCharset UTF-8 .txt</code></p>

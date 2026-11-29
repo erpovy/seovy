@@ -2,6 +2,8 @@
 
 namespace App\Modules\AiSeo;
 
+use App\Models\CrawledPage;
+
 /**
  * llms.txt (llmstxt.org) format check and a generator built from real crawled pages.
  */
@@ -45,6 +47,25 @@ final class LlmsTxt
         }
 
         return $result + ['issues' => $issues];
+    }
+
+    /**
+     * The most linked-to indexable pages of a crawl: what llms.txt should point AI systems to.
+     *
+     * @return array<int, array{url: string, title: string, meta_description: ?string, text_excerpt: ?string}>
+     */
+    public static function importantPages(?int $crawlId): array
+    {
+        if ($crawlId === null) {
+            return [];
+        }
+
+        return CrawledPage::where('crawl_id', $crawlId)
+            ->where('status_code', 200)->where('is_indexable', true)->whereNotNull('title')->where('title', '!=', '')
+            ->orderByDesc('inlinks_count')->orderBy('depth')
+            ->limit(self::MAX_GENERATED_PAGES)
+            ->get(['url', 'title', 'meta_description', 'text_excerpt'])
+            ->toArray();
     }
 
     /**

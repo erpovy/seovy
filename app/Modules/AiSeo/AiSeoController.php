@@ -11,8 +11,6 @@ use Inertia\Inertia;
 
 class AiSeoController extends Controller
 {
-    private const LLMS_TXT_PAGES = 20;
-
     /**
      * Reads the stored audit only; all network checks run in AiVisibilityAuditor (after a crawl or on "re-audit").
      */
@@ -55,10 +53,7 @@ class AiSeoController extends Controller
      */
     protected function generateLlmsTxt(Project $project, ?int $crawlId): string
     {
-        $pages = $crawlId === null ? [] : $project->crawls()->find($crawlId)?->pages()
-            ->where('status_code', 200)->where('is_indexable', true)->whereNotNull('title')->where('title', '!=', '')
-            ->orderByDesc('inlinks_count')->orderBy('depth')
-            ->limit(self::LLMS_TXT_PAGES)->get(['url', 'title', 'meta_description'])->toArray() ?? [];
+        $pages = LlmsTxt::importantPages($crawlId);
         $home = collect($pages)->firstWhere('url', $project->start_url);
         $summary = $home['meta_description'] ?? "{$project->name} ({$project->domain}) resmi web sitesi.";
 

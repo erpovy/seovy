@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import AiAssistPanel from '@/Components/AiAssistPanel.vue';
 import {
     Activity,
     AlertCircle,
@@ -897,6 +898,14 @@ const formatEvidenceSummary = (finding: any) => {
                             {{ selectedFinding.recommendation }}
                         </div>
                     </div>
+
+                    <!-- AI fix draft: page-level findings only -->
+                    <AiAssistPanel
+                        v-if="selectedFinding.crawled_page_id"
+                        :key="selectedFinding.id"
+                        :endpoint="`/projects/${project.id}/ai-assist/findings/${selectedFinding.id}/fix`"
+                        :label="t('ai_assist.finding_fix')"
+                    />
                 </div>
 
                 <!-- Modal Footer -->

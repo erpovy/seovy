@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\LocaleController;
 use App\Http\Middleware\EnsureNotInstalled;
+use App\Models\SystemSetting;
 use App\Modules\Admin\AdminController;
+use App\Modules\AiAssist\AiAssistController;
 use App\Modules\AiSeo\AiSeoController;
 use App\Modules\Auth\AuthController;
 use App\Modules\Auth\ProfileController;
@@ -28,15 +31,16 @@ Route::get('/', function () {
     if (auth()->check()) {
         return redirect()->route('dashboard');
     }
+
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
-        'featuresBadge' => \App\Models\SystemSetting::get('features_page_badge', 'Platform Özellikleri & Mimarisi'),
-        'featuresTitle' => \App\Models\SystemSetting::get('features_page_title', 'Teknik SEO & Analiz Altyapısı'),
-        'featuresSubtitle' => \App\Models\SystemSetting::get('features_page_subtitle', 'Kendi sunucunuzda çalışan, çoklu çalışma alanları, SSRF korumalı crawler ve 25+ teknik analiz kuralı içeren kurumsal platform.'),
-        'featuresList' => \App\Models\SystemSetting::get('features_page_list', \App\Models\SystemSetting::getDefaultFeatures()),
+        'featuresBadge' => SystemSetting::get('features_page_badge', 'Platform Özellikleri & Mimarisi'),
+        'featuresTitle' => SystemSetting::get('features_page_title', 'Teknik SEO & Analiz Altyapısı'),
+        'featuresSubtitle' => SystemSetting::get('features_page_subtitle', 'Kendi sunucunuzda çalışan, çoklu çalışma alanları, SSRF korumalı crawler ve 25+ teknik analiz kuralı içeren kurumsal platform.'),
+        'featuresList' => SystemSetting::get('features_page_list', SystemSetting::getDefaultFeatures()),
     ]);
 })->name('home');
 
@@ -47,10 +51,10 @@ Route::get('/features', function () {
         'canRegister' => Route::has('register'),
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
-        'featuresBadge' => \App\Models\SystemSetting::get('features_page_badge', 'Platform Özellikleri & Mimarisi'),
-        'featuresTitle' => \App\Models\SystemSetting::get('features_page_title', 'Teknik SEO & Analiz Altyapısı'),
-        'featuresSubtitle' => \App\Models\SystemSetting::get('features_page_subtitle', 'Kendi sunucunuzda çalışan, çoklu çalışma alanları, SSRF korumalı crawler ve 25+ teknik analiz kuralı içeren kurumsal platform.'),
-        'featuresList' => \App\Models\SystemSetting::get('features_page_list', \App\Models\SystemSetting::getDefaultFeatures()),
+        'featuresBadge' => SystemSetting::get('features_page_badge', 'Platform Özellikleri & Mimarisi'),
+        'featuresTitle' => SystemSetting::get('features_page_title', 'Teknik SEO & Analiz Altyapısı'),
+        'featuresSubtitle' => SystemSetting::get('features_page_subtitle', 'Kendi sunucunuzda çalışan, çoklu çalışma alanları, SSRF korumalı crawler ve 25+ teknik analiz kuralı içeren kurumsal platform.'),
+        'featuresList' => SystemSetting::get('features_page_list', SystemSetting::getDefaultFeatures()),
     ]);
 })->name('features');
 
@@ -134,6 +138,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project}/ai-seo', [AiSeoController::class, 'show'])->name('ai-seo.show');
     Route::post('/projects/{project}/ai-seo/audit', [AiSeoController::class, 'audit'])->middleware('throttle:5,1')->name('ai-seo.audit');
 
+    // AI drafts (preview only, user applies them); token budget enforced in AiUsageLimiter
+    Route::middleware('throttle:10,1')->prefix('/projects/{project}/ai-assist')->name('ai-assist.')->group(function () {
+        Route::post('/findings/{finding}/fix', [AiAssistController::class, 'findingFix'])->name('finding-fix');
+        Route::post('/pages/{page}/faq', [AiAssistController::class, 'pageFaq'])->name('page-faq');
+        Route::post('/llms-txt', [AiAssistController::class, 'llmsDescriptions'])->name('llms-txt');
+        Route::post('/organization-schema', [AiAssistController::class, 'organizationSchema'])->name('organization-schema');
+    });
+
     // SEO Tasks
     Route::get('/projects/{project}/tasks', [TaskController::class, 'index'])->name('tasks.index');
     Route::post('/projects/{project}/tasks', [TaskController::class, 'store'])->name('tasks.store');
@@ -200,22 +212,22 @@ Route::middleware('auth')->group(function () {
 Route::post('/webhooks/stripe', [SubscriptionController::class, 'handleWebhook'])->name('webhooks.stripe');
 
 // Multi-Language Locale Switcher
-Route::post('/locale/{locale}', [\App\Http\Controllers\LocaleController::class, 'update'])->name('locale.update');
+Route::post('/locale/{locale}', [LocaleController::class, 'update'])->name('locale.update');
 
 // Static Asset Fallback (ensures Vite chunks and manifest load even if web server rewrites to index.php)
 Route::get('/build/assets/{file}', function ($file) {
-    $path = public_path('build/assets/' . $file);
-    if (!file_exists($path)) {
+    $path = public_path('build/assets/'.$file);
+    if (! file_exists($path)) {
         if (str_ends_with($file, '.js')) {
             $files = glob(public_path('build/assets/*.js'));
-            if (!empty($files)) {
-                usort($files, fn($a, $b) => filemtime($b) - filemtime($a));
+            if (! empty($files)) {
+                usort($files, fn ($a, $b) => filemtime($b) - filemtime($a));
                 $path = $files[0];
             }
         } elseif (str_ends_with($file, '.css')) {
             $files = glob(public_path('build/assets/*.css'));
-            if (!empty($files)) {
-                usort($files, fn($a, $b) => filemtime($b) - filemtime($a));
+            if (! empty($files)) {
+                usort($files, fn ($a, $b) => filemtime($b) - filemtime($a));
                 $path = $files[0];
             }
         }
@@ -223,6 +235,7 @@ Route::get('/build/assets/{file}', function ($file) {
 
     if ($path && file_exists($path)) {
         $mime = str_ends_with($path, '.js') ? 'application/javascript' : (str_ends_with($path, '.css') ? 'text/css' : 'application/octet-stream');
+
         return response()->file($path, [
             'Content-Type' => $mime,
             'Cache-Control' => 'public, max-age=31536000',
@@ -245,7 +258,7 @@ Route::get('/build/manifest.json', function () {
 
 // Uploaded Branding and Static File Serving Fallback
 Route::get('/uploads/{path}', function ($path) {
-    $fullPath = public_path('uploads/' . $path);
+    $fullPath = public_path('uploads/'.$path);
     if (file_exists($fullPath) && is_file($fullPath)) {
         $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
         $mimes = [
@@ -257,6 +270,7 @@ Route::get('/uploads/{path}', function ($path) {
             'ico' => 'image/x-icon',
         ];
         $mime = $mimes[$ext] ?? (mime_content_type($fullPath) ?: 'application/octet-stream');
+
         return response()->file($fullPath, [
             'Content-Type' => $mime,
             'Cache-Control' => 'public, max-age=86400',
@@ -264,4 +278,3 @@ Route::get('/uploads/{path}', function ($path) {
     }
     abort(404);
 })->where('path', '.*');
-

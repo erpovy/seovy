@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import AiAssistPanel from '@/Components/AiAssistPanel.vue';
 import {
     FileText,
     Search,
@@ -256,6 +257,11 @@ const runLiveAnalysis = async () => {
 
                     <div v-else class="p-4 rounded-2xl bg-slate-950/60 border border-slate-850 text-xs text-slate-500 text-center">
                         {{ $t('onpage.empty_keyword_prompt') }}
+                    </div>
+
+                    <!-- AI FAQ draft for a crawled page -->
+                    <div v-if="page?.id" class="pt-2">
+                        <AiAssistPanel :endpoint="`/projects/${project.id}/ai-assist/pages/${page.id}/faq`" :label="$t('ai_assist.page_faq')" />
                     </div>
 
                     <!-- Internal Linking Suggestions -->

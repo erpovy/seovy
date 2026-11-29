@@ -1148,5 +1148,17 @@
     "security_badge": "Gizlilik",
     "security_title": "Tam Veri Gizliliği & Güvenlik",
     "security_desc": "Kendi sunucunuzda çalışan, verilerinizin 3. taraflarla paylaşılmadığı, tam şifrelemeli bağımsız SaaS mimarisi."
+  },
+  "ai_assist": {
+    "confirm": "Bu AI isteği aylık token kotanızdan harcar (kalan: {remaining}). Devam edilsin mi?",
+    "failed": "AI önerisi üretilemedi.",
+    "disabled": "AI önerileri yapılandırılmamış (AI_API_KEY).",
+    "remaining": "Bu ay kalan: {remaining} token",
+    "review_note": "Taslak - kullanmadan önce gözden geçirin",
+    "copy": "Kopyala",
+    "finding_fix": "AI ile düzeltme öner",
+    "page_faq": "AI ile SSS taslağı",
+    "llms_txt": "AI ile açıklamaları iyileştir",
+    "organization_schema": "AI ile Organization şeması taslağı"
   }
 }

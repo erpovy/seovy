@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\SubscriptionPlan;
+use App\Models\SystemSetting;
+use App\Modules\AiAssist\AiUsageLimiter;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -31,7 +34,7 @@ class HandleInertiaRequests extends Middleware
 
         if ($user) {
             // Load user workspaces
-            $workspaces = $user->workspaces()->get(['workspaces.id', 'workspaces.name', 'workspaces.slug'])->map(function ($ws) use ($user) {
+            $workspaces = $user->workspaces()->get(['workspaces.id', 'workspaces.name', 'workspaces.slug'])->map(function ($ws) {
                 return [
                     'id' => $ws->id,
                     'name' => $ws->name,
@@ -46,7 +49,7 @@ class HandleInertiaRequests extends Middleware
                     $membership = $ws->users()->where('users.id', $user->id)->first();
                     $subscription = $ws->subscription;
                     $planCode = $subscription?->plan_name ?? 'free';
-                    $planModel = \App\Models\SubscriptionPlan::where('code', $planCode)->first();
+                    $planModel = SubscriptionPlan::where('code', $planCode)->first();
                     $planTitle = $planModel ? $planModel->name : ucfirst($planCode);
 
                     $currentWorkspace = [
@@ -71,11 +74,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'system_settings' => [
-                'logo' => \App\Models\SystemSetting::get('system_logo_dark') ?: \App\Models\SystemSetting::get('system_logo', null),
-                'logo_dark' => \App\Models\SystemSetting::get('system_logo_dark') ?: \App\Models\SystemSetting::get('system_logo', null),
-                'logo_light' => \App\Models\SystemSetting::get('system_logo_light', null),
-                'favicon' => \App\Models\SystemSetting::get('system_favicon', null),
-                'brand_name' => \App\Models\SystemSetting::get('brand_name', 'Seovy'),
+                'logo' => SystemSetting::get('system_logo_dark') ?: SystemSetting::get('system_logo', null),
+                'logo_dark' => SystemSetting::get('system_logo_dark') ?: SystemSetting::get('system_logo', null),
+                'logo_light' => SystemSetting::get('system_logo_light', null),
+                'favicon' => SystemSetting::get('system_favicon', null),
+                'brand_name' => SystemSetting::get('brand_name', 'Seovy'),
             ],
             'auth' => [
                 'user' => $user ? [
@@ -96,9 +99,16 @@ class HandleInertiaRequests extends Middleware
             'locale' => function () use ($request) {
                 $loc = $request->session()->get('locale', $request->cookie('seovy_locale', config('app.locale', 'en')));
                 app()->setLocale($loc);
+
                 return $loc;
             },
             'app_mode' => config('app.install_mode', 'self_hosted'),
+            'ai_assist' => fn () => [
+                'enabled' => (bool) config('ai.api_key'),
+                'remaining_tokens' => config('ai.api_key') && $user?->currentWorkspace
+                    ? app(AiUsageLimiter::class)->remaining($user->currentWorkspace)
+                    : 0,
+            ],
         ];
     }
 }

@@ -113,13 +113,20 @@ Hedef: "ChatGPT / Gemini / Perplexity / Claude / Google AI Overviews sitemi bula
 
 ## Faz 5 — AI içerik önerileri (gerçek entegrasyon)
 
-- [ ] **5.1** `app/Modules/AiAssist/` — `AiProviderInterface` + `ClaudeProvider` (varsayılan model `claude-sonnet-5-5`), `OpenAiProvider`, `GeminiProvider`. `.env` `AI_PROVIDER` / `AI_API_KEY` ile seçilir; anahtarlar `Integration` modelinde şifreli de saklanabilir.
-- [ ] **5.2** Özellikler (hepsi önizleme + kullanıcı onayı, otomatik yayın yok):
+- [x] **5.1** `app/Modules/AiAssist/` — `AiProviderInterface` + `ClaudeProvider` (varsayılan model `claude-sonnet-5-5`), `OpenAiProvider`, `GeminiProvider`. `.env` `AI_PROVIDER` / `AI_API_KEY` ile seçilir; anahtarlar `Integration` modelinde şifreli de saklanabilir.
+- [x] **5.2** Özellikler (hepsi önizleme + kullanıcı onayı, otomatik yayın yok):
   - Bulgu için düzeltme önerisi (ör. eksik meta description → 3 aday)
   - Sayfa için FAQ + FAQPage JSON-LD taslağı
   - llms.txt sayfa açıklamalarını iyileştirme
   - Organization schema taslağı
-- [ ] **5.3** Workspace bazlı aylık token/maliyet limiti ve kullanım kaydı (plan limitleriyle aynı atomik mantık).
+- [x] **5.3** Workspace bazlı aylık token/maliyet limiti ve kullanım kaydı (plan limitleriyle aynı atomik mantık).
+
+
+> **Faz 5 notu:**
+> - **Sağlayıcı:** `app/Modules/AiAssist/` altında `AiProvider` arayüzü ve `ClaudeProvider` var (resmi `anthropic-ai/sdk`). Varsayılan model `claude-opus-5-5`; `AI_MODEL` ile değiştirilebilir. Daha düşük maliyet için `claude-sonnet-5-5` seçilebilir. Çıktı JSON şemasıyla alınıyor. Model bir isteği reddederse sunucu tarafında yedek modele geçiliyor (`fallbacks: default`).
+> - **Ertelenenler:** OpenAI ve Gemini sağlayıcıları ile anahtarın `Integration` modelinde şifreli saklanması, ihtiyaç doğana kadar ertelendi. Arayüz bu sağlayıcıların sonradan eklenmesine hazır.
+> - **Kota:** Her istek, en kötü durum token miktarını workspace satır kilidi altında önceden rezerve ediyor. Çağrıdan sonra gerçek kullanım `ai_usage_logs` tablosuna yazılıyor. Böylece eşzamanlı istekler kotayı aşamıyor.
+> - **Onay ve çıktı:** Kullanıcı her istekten önce kalan kotayı görüp onaylıyor. Sonuçlar yalnızca önizleme olarak gösteriliyor. JSON-LD modelden alınmıyor, sunucuda kuruluyor.
 
 ## Faz 6 — Raporlama ve tasarım (Antigravity tasarım sorumluluğu)
 
