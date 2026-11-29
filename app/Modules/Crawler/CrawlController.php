@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ProcessCrawlJob;
 use App\Models\Crawl;
 use App\Models\Project;
-use App\Models\SeoFinding;
 use App\Modules\Analyzer\HealthScore;
+use App\Modules\Analyzer\IssueGroups;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -79,6 +79,7 @@ class CrawlController extends Controller
     public function show(Request $request, Project $project, Crawl $crawl)
     {
         Gate::authorize('view', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
 
         $crawl->loadCount(['pages', 'findings']);
 
@@ -135,39 +136,10 @@ class CrawlController extends Controller
             'findings' => $findings,
             'pages' => $pages,
             'severityCounts' => $severityCounts,
-            'issueGroups' => $this->issueGroups($crawl),
+            'issueGroups' => IssueGroups::forCrawl($crawl),
             'scoreWeights' => ['severity' => HealthScore::SEVERITY_WEIGHTS, 'category' => HealthScore::CATEGORY_WEIGHTS],
             'filters' => $request->only(['severity', 'category', 'search', 'status_code', 'rule_code']),
         ]);
-    }
-
-    /**
-     * One row per rule: how many pages it hits and a few example URLs, worst first.
-     */
-    private function issueGroups(Crawl $crawl): array
-    {
-        $severityRank = ['critical' => 3, 'warning' => 2, 'notice' => 1];
-        $groups = $crawl->findings()->toBase()
-            ->selectRaw('rule_code, category, MIN(title) as title, MAX(impact) as impact, MIN(effort) as effort, COUNT(DISTINCT crawled_page_id) as affected_pages_count, COUNT(*) as findings_count')
-            ->selectRaw("MAX(CASE severity WHEN 'critical' THEN 3 WHEN 'warning' THEN 2 ELSE 1 END) as severity_rank")
-            ->groupBy('rule_code', 'category')
-            ->get();
-
-        // shortcut: one sample query per rule; rule count is bounded by the rule catalog (~50), not by crawl size
-        return $groups->map(fn ($group) => [
-            'rule_code' => $group->rule_code,
-            'category' => $group->category,
-            'title' => $group->title,
-            'severity' => array_search((int) $group->severity_rank, $severityRank, true) ?: 'notice',
-            'impact' => (int) $group->impact,
-            'effort' => (int) $group->effort,
-            'affected_pages_count' => (int) $group->affected_pages_count,
-            'findings_count' => (int) $group->findings_count,
-            'sample_urls' => $crawl->pages()->toBase()
-                ->whereIn('id', SeoFinding::query()->select('crawled_page_id')->where('crawl_id', $crawl->id)->where('rule_code', $group->rule_code))
-                ->limit(5)->pluck('url')->all(),
-        ])->sortByDesc(fn ($g) => [$severityRank[$g['severity']], $g['impact'], $g['affected_pages_count']])
-            ->values()->all();
     }
 
     /**
@@ -176,6 +148,7 @@ class CrawlController extends Controller
     public function status(Project $project, Crawl $crawl)
     {
         Gate::authorize('view', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
 
         return response()->json([
             'status' => $crawl->status,
@@ -190,6 +163,7 @@ class CrawlController extends Controller
     public function pause(Project $project, Crawl $crawl)
     {
         Gate::authorize('crawl', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
 
         $this->crawlService->pause($crawl);
 
@@ -199,6 +173,7 @@ class CrawlController extends Controller
     public function cancel(Project $project, Crawl $crawl)
     {
         Gate::authorize('crawl', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
 
         $this->crawlService->cancel($crawl);
 

@@ -124,62 +124,128 @@
     </div>
 </div>
 
+@php
+    $scoreClass = fn ($score) => $score >= 80 ? 'score-good' : ($score >= 50 ? 'score-warn' : 'score-bad');
+    $severityBadge = ['critical' => ['badge-critical', 'KRİTİK'], 'warning' => ['badge-warning', 'UYARI'], 'notice' => ['badge-notice', 'ÖNERİ']];
+    $quadrantLabel = ['quick_win' => 'Hızlı kazanım', 'major' => 'Büyük iş', 'fill_in' => 'Küçük iş', 'later' => 'Sonraya'];
+@endphp
+
+{{-- Page 1: executive summary --}}
+<div class="section-title" style="margin-top: 0;">Yönetici Özeti</div>
 <div class="stats-grid">
     <div class="stat-box">
-        <div class="stat-label">Sağlık Skoru</div>
-        <div class="stat-value {{ $stats['health_score'] >= 80 ? 'score-good' : ($stats['health_score'] >= 50 ? 'score-warn' : 'score-bad') }}">
-            {{ $stats['health_score'] }}%
-        </div>
+        <div class="stat-label">SEO Sağlık Puanı</div>
+        <div class="stat-value {{ $scoreClass($stats['health_score']) }}">{{ $stats['health_score'] }}</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">AI Bulunurluk Puanı</div>
+        <div class="stat-value {{ $aiAudit ? $scoreClass($aiAudit->score) : '' }}">{{ $aiAudit ? $aiAudit->score : '—' }}</div>
     </div>
     <div class="stat-box">
         <div class="stat-label">Taranan Sayfa</div>
         <div class="stat-value">{{ $stats['total_pages'] }}</div>
     </div>
-    <div class="stat-box">
-        <div class="stat-label">Kritik Sorunlar</div>
-        <div class="stat-value score-bad">{{ $stats['critical_count'] }}</div>
-    </div>
     <div class="stat-box" style="margin-right: 0;">
-        <div class="stat-label">Uyarılar</div>
-        <div class="stat-value score-warn">{{ $stats['warning_count'] }}</div>
+        <div class="stat-label">Kritik / Uyarı</div>
+        <div class="stat-value"><span class="score-bad">{{ $stats['critical_count'] }}</span> / <span class="score-warn">{{ $stats['warning_count'] }}</span></div>
     </div>
 </div>
 
-<div class="section-title">En Kritik SEO Bulguları ve Eylem Planı</div>
+@if($comparison)
+<p class="meta-info">
+    Önceki taramaya (#{{ $comparison['previous_id'] }}, puan {{ $comparison['previous_score'] ?? '—' }}) göre:
+    <strong>{{ count($comparison['new']) }}</strong> yeni sorun türü, <strong>{{ count($comparison['resolved']) }}</strong> çözülen,
+    <strong>{{ count($comparison['recurring']) }}</strong> devam eden.
+</p>
+@endif
 
+<div class="section-title">Önce Yapılacak 5 Aksiyon</div>
 <table>
     <thead>
-        <tr>
-            <th style="width: 15%;">Önem</th>
-            <th style="width: 20%;">Kategori</th>
-            <th style="width: 35%;">Sorun ve URL</th>
-            <th style="width: 30%;">Çözüm Önerisi</th>
-        </tr>
+        <tr><th style="width: 5%;">#</th><th style="width: 35%;">Sorun</th><th style="width: 15%;">Etki / Efor</th><th style="width: 45%;">Ne yapılmalı</th></tr>
     </thead>
     <tbody>
-        @forelse($topFindings as $finding)
+        @forelse($actions as $i => $action)
         <tr>
+            <td>{{ $i + 1 }}</td>
             <td>
-                @if($finding->severity === 'critical')
-                    <span class="badge-critical">KRİTİK</span>
-                @elseif($finding->severity === 'warning')
-                    <span class="badge-warning">UYARI</span>
-                @else
-                    <span class="badge-notice">ÖNERİ</span>
-                @endif
+                <span class="{{ $severityBadge[$action['severity']][0] }}">{{ $severityBadge[$action['severity']][1] }}</span>
+                <strong>{{ $action['title'] }}</strong><br>
+                <small style="color: #64748b;">{{ $action['affected_pages_count'] }} sayfa &bull; {{ $quadrantLabel[$action['quadrant']] }}</small>
             </td>
-            <td><strong>{{ ucfirst($finding->category) }}</strong></td>
-            <td>
-                <strong>{{ $finding->title }}</strong><br>
-                <small style="color: #64748b;">{{ $finding->page?->url ?? '-' }}</small>
-            </td>
-            <td>{{ $finding->recommendation }}</td>
+            <td>{{ $action['impact'] }}/5 &bull; {{ $action['effort'] }}/5</td>
+            <td>{{ $action['recommendation'] }}</td>
         </tr>
         @empty
-        <tr>
-            <td colspan="4" style="text-align: center; color: #64748b;">Bu taramada hiçbir kritik sorun tespit edilmedi. Harika!</td>
-        </tr>
+        <tr><td colspan="4" style="text-align: center; color: #64748b;">Bu taramada sorun bulunamadı.</td></tr>
         @endforelse
+    </tbody>
+</table>
+
+<div style="page-break-after: always;"></div>
+
+{{-- Page 2+: details --}}
+<div class="section-title">Kategori Kırılımı</div>
+<table>
+    <thead><tr><th>Kategori</th><th>Puan</th><th>Ağırlık</th></tr></thead>
+    <tbody>
+        @foreach($categories as $category => $score)
+        <tr>
+            <td style="text-transform: capitalize;">{{ $category }}</td>
+            <td class="{{ $scoreClass($score) }}"><strong>{{ $score }}</strong></td>
+            <td>%{{ $weights[$category] ?? 0 }}</td>
+        </tr>
+        @endforeach
+    </tbody>
+</table>
+
+@if($aiAudit)
+<div class="section-title">AI Bulunurluk ({{ $aiAudit->score }}/100)</div>
+<table>
+    <thead><tr><th style="width: 25%;">Bileşen</th><th style="width: 12%;">Puan</th><th>En büyük puan kaybı ve çözüm</th></tr></thead>
+    <tbody>
+        @foreach($aiAudit->breakdown as $component)
+        <tr>
+            <td><strong>{{ $component['label'] }}</strong></td>
+            <td class="{{ $scoreClass($component['score'] * 5) }}">{{ $component['score'] }}/{{ $component['max'] }}</td>
+            <td>
+                @if(! empty($component['losses']))
+                    {{ $component['losses'][0]['reason'] }}<br><small style="color: #16a34a;">&rarr; {{ $component['losses'][0]['fix'] }}</small>
+                @else
+                    Tam puan.
+                @endif
+            </td>
+        </tr>
+        @endforeach
+    </tbody>
+</table>
+@endif
+
+@if($comparison)
+<div class="section-title">Tarama Karşılaştırması</div>
+<table>
+    <thead><tr><th style="width: 20%;">Durum</th><th>Kural kodları</th></tr></thead>
+    <tbody>
+        <tr><td class="score-bad">Yeni ({{ count($comparison['new']) }})</td><td>{{ implode(', ', $comparison['new']) ?: '—' }}</td></tr>
+        <tr><td class="score-good">Çözülen ({{ count($comparison['resolved']) }})</td><td>{{ implode(', ', $comparison['resolved']) ?: '—' }}</td></tr>
+        <tr><td class="score-warn">Devam eden ({{ count($comparison['recurring']) }})</td><td>{{ implode(', ', $comparison['recurring']) ?: '—' }}</td></tr>
+    </tbody>
+</table>
+@endif
+
+<div class="section-title">Tüm Sorun Grupları</div>
+<table>
+    <thead><tr><th style="width: 12%;">Önem</th><th style="width: 38%;">Sorun</th><th style="width: 12%;">Sayfa</th><th style="width: 13%;">Etki/Efor</th><th style="width: 25%;">Örnek URL</th></tr></thead>
+    <tbody>
+        @foreach($groups as $group)
+        <tr>
+            <td><span class="{{ $severityBadge[$group['severity']][0] }}">{{ $severityBadge[$group['severity']][1] }}</span></td>
+            <td><strong>{{ $group['title'] }}</strong><br><small style="color: #64748b;">{{ $group['rule_code'] }} &bull; {{ $group['category'] }}</small></td>
+            <td>{{ $group['affected_pages_count'] }}</td>
+            <td>{{ $group['impact'] }}/{{ $group['effort'] }}</td>
+            <td><small style="color: #64748b; word-break: break-all;">{{ $group['sample_urls'][0] ?? '—' }}</small></td>
+        </tr>
+        @endforeach
     </tbody>
 </table>
 

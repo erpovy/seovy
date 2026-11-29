@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import AiAssistPanel from '@/Components/AiAssistPanel.vue';
+import PageInsights from '@/Components/PageInsights.vue';
 import {
     FileText,
     Search,
@@ -296,6 +297,9 @@ const runLiveAnalysis = async () => {
                     </div>
                 </div>
             </div>
+
+            <!-- Social preview, heading outline, AI signals -->
+            <PageInsights v-if="livePage" :page="livePage" />
         </div>
     </AppLayout>
 </template>

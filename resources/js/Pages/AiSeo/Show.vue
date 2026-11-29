@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import AiAssistPanel from '@/Components/AiAssistPanel.vue';
+import Sparkline from '@/Components/Sparkline.vue';
 import {
     Sparkles,
     Bot,
@@ -25,6 +26,7 @@ import {
 import { useI18n } from '@/i18n';
 
 type BotRow = { name: string; company: string; status: 'allowed' | 'blocked' | 'blocked_by_wildcard' | 'unknown' };
+type RankedPage = { url: string; title: string | null; score: number; max: number; missing: string[] };
 type Component = { label: string; score: number; max: number; losses: Array<{ reason: string; fix: string; points: number }> };
 
 const props = defineProps<{
@@ -41,6 +43,8 @@ const props = defineProps<{
         created_at: string;
     };
     latestCrawlId: number | null;
+    pageRanking: { best: RankedPage[]; weakest: RankedPage[] };
+    scoreHistory: Array<{ score: number; created_at: string }>;
     generatedLlmsTxt: string;
     robotsFound: boolean;
     aiRobotsBlock: string;
@@ -170,6 +174,10 @@ const copyLlms = () => {
                                 <span class="text-lg text-slate-500 font-bold">/100</span>
                             </div>
                         </div>
+                        <div v-if="scoreHistory.length > 1" class="mt-4 space-y-1">
+                            <span class="text-[11px] text-slate-500">{{ t('ai_seo.score_history') }}</span>
+                            <Sparkline :values="scoreHistory.map((h) => h.score)" :width="220" :height="40" />
+                        </div>
                         <p class="mt-4 text-[11px] text-slate-500 leading-relaxed">{{ t('ai_seo.score_explain') }}</p>
                     </div>
 
@@ -278,6 +286,28 @@ const copyLlms = () => {
                             <li v-if="!audit.llms_txt.issues.length && !audit.llms_txt.broken_links.length" class="text-emerald-400">{{ t('ai_seo.llms_valid', { links: audit.llms_txt.links.length }) }}</li>
                         </ul>
                         <div class="text-slate-500">llms-full.txt: {{ audit.llms_txt.full_found ? '✓' : '—' }}</div>
+                    </div>
+                </div>
+
+                <!-- Most and least quotable pages -->
+                <div v-if="pageRanking.best.length || pageRanking.weakest.length" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div v-for="list in (['best', 'weakest'] as const)" :key="list" class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-3">
+                        <div>
+                            <h3 class="text-sm font-semibold text-white">{{ t(`ai_seo.ranking_${list}`) }}</h3>
+                            <p class="text-[11px] text-slate-500">{{ t('ai_seo.ranking_desc') }}</p>
+                        </div>
+                        <p v-if="!pageRanking[list].length" class="text-xs text-slate-500">{{ t('ai_seo.ranking_empty') }}</p>
+                        <ul v-else class="space-y-2">
+                            <li v-for="row in pageRanking[list]" :key="row.url" class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <Link :href="`/projects/${project.id}/on-page?url=${encodeURIComponent(row.url)}`" class="text-white truncate hover:text-indigo-300">{{ row.title || row.url }}</Link>
+                                    <span class="font-bold shrink-0" :class="scoreTone(row.score, row.max)">{{ row.score }}/{{ row.max }}</span>
+                                </div>
+                                <div v-if="row.missing.length" class="flex flex-wrap gap-1">
+                                    <span v-for="signal in row.missing" :key="signal" class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-400">− {{ t(`ai_seo.signal_${signal}`) }}</span>
+                                </div>
+                            </li>
+                        </ul>
                     </div>
                 </div>
 

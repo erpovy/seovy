@@ -27,6 +27,9 @@ class AiSeoController extends Controller
             'project' => $project,
             'audit' => $audit?->only(['id', 'crawl_id', 'score', 'breakdown', 'bots', 'llms_txt', 'schema', 'content', 'created_at']),
             'latestCrawlId' => $latestCrawl?->id,
+            'pageRanking' => PageQuotability::rank($audit?->crawl_id),
+            'scoreHistory' => AiVisibilityAudit::where('project_id', $project->id)->latest('id')->take(12)
+                ->get(['score', 'created_at'])->reverse()->values(),
             'generatedLlmsTxt' => $audit ? $this->generateLlmsTxt($project, $audit->crawl_id) : '',
             'robotsFound' => trim($robotsTxt) !== '',
             'aiRobotsBlock' => $aiRobotsBlock,

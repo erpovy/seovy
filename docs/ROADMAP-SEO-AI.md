@@ -132,13 +132,25 @@ Hedef: "ChatGPT / Gemini / Perplexity / Claude / Google AI Overviews sitemi bula
 
 Tasarım ilkesi: **"Önce ne yapmalıyım?"** sorusuna 5 saniyede cevap. Mevcut tema/token sistemi (`useTheme`, Tailwind) korunur, açık/koyu tema ve mobil zorunlu.
 
-- [ ] **6.1** **Proje Genel Bakış** yeni ekranı: üstte Genel SEO puanı + AI Bulunurluk puanı (iki büyük gösterge, önceki taramaya göre ±), altında 8 kategori kartı (puan + kritik sayısı + sparkline trend).
-- [ ] **6.2** **Öncelik matrisi**: impact × effort ızgarası; "Hızlı kazanımlar" (yüksek etki, düşük efor) üstte. Her satırda "Göreve dönüştür".
-- [ ] **6.3** Crawl detay ekranı (`Crawls/Show.vue`, 831 satır → bileşenlere böl): gruplu sorun listesi, sağ panelde açıklama + kanıt + "nasıl düzeltilir" (kod örneği ile) + etkilenen URL'ler.
-- [ ] **6.4** AI Bulunurluk ekranı (`AiSeo/Show.vue` yeniden): 5 bileşen radar/çubuk grafiği, bot erişim tablosu (arama vs eğitim grupları ayrı), varlık kartı, llms.txt doğrulama + üretici, sayfa bazlı "en alıntılanabilir / en zayıf 10 sayfa", geçmiş puan trendi.
-- [ ] **6.5** Tek sayfa analizi (`OnPage/Show.vue`): SERP önizleme + sosyal paylaşım (OG) önizleme + başlık ağacı + AI sinyalleri + gerçek iç link önerileri.
-- [ ] **6.6** PDF/CSV rapora: yönetici özeti (ilk sayfa: 2 puan, top 5 aksiyon), kategori kırılımı, AI bölümü, tarama karşılaştırması (yeni/çözülen/devam eden).
-- [ ] **6.7** Her ekranda boş / yükleniyor / hata / "yapılandırılmadı" durumları; tüm metinler i18n (`resources/js/i18n`) TR + EN.
+- [x] **6.1** **Proje Genel Bakış** yeni ekranı: üstte Genel SEO puanı + AI Bulunurluk puanı (iki büyük gösterge, önceki taramaya göre ±), altında 8 kategori kartı (puan + kritik sayısı + sparkline trend).
+- [x] **6.2** **Öncelik matrisi**: impact × effort ızgarası; "Hızlı kazanımlar" (yüksek etki, düşük efor) üstte. Her satırda "Göreve dönüştür".
+- [~] **6.3** Crawl detay ekranı (`Crawls/Show.vue`, 831 satır → bileşenlere böl): gruplu sorun listesi, sağ panelde açıklama + kanıt + "nasıl düzeltilir" (kod örneği ile) + etkilenen URL'ler.
+- [x] **6.4** AI Bulunurluk ekranı (`AiSeo/Show.vue` yeniden): 5 bileşen radar/çubuk grafiği, bot erişim tablosu (arama vs eğitim grupları ayrı), varlık kartı, llms.txt doğrulama + üretici, sayfa bazlı "en alıntılanabilir / en zayıf 10 sayfa", geçmiş puan trendi.
+- [x] **6.5** Tek sayfa analizi (`OnPage/Show.vue`): SERP önizleme + sosyal paylaşım (OG) önizleme + başlık ağacı + AI sinyalleri + gerçek iç link önerileri.
+- [x] **6.6** PDF/CSV rapora: yönetici özeti (ilk sayfa: 2 puan, top 5 aksiyon), kategori kırılımı, AI bölümü, tarama karşılaştırması (yeni/çözülen/devam eden).
+- [x] **6.7** Her ekranda boş / yükleniyor / hata / "yapılandırılmadı" durumları; tüm metinler i18n (`resources/js/i18n`) TR + EN.
+
+
+> **Faz 6 notu:**
+> - **Proje genel bakışı:** İki puan ve önceki taramaya göre değişimi, kategori kartları (sparkline trendiyle) ve öncelik matrisi bulunuyor. Bileşenler: `ProjectOverviewPanel`, `Sparkline`. Matristen "Göreve dönüştür" grubun ilk bulgusunu göreve çeviriyor.
+> - **Ortak gruplama:** Bulgu gruplama `Analyzer/IssueGroups` sınıfında toplandı. Tarama ekranı, genel bakış ve PDF bu sınıfı ortak kullanıyor.
+> - **PDF:** İlk sayfa yönetici özeti (2 puan, ilk 5 aksiyon ve çözümleri). Sonraki sayfalar: kategori kırılımı, AI bileşenleri, tarama karşılaştırması ve tüm sorun grupları.
+> - **CSV:** Sayfa başına AI alıntılanabilirlik sütunu eklendi.
+> - **AI ekranı:** En çok ve en az alıntılanabilir 10 sayfa ile puan geçmişi eklendi.
+> - **On-Page ekranı:** OG önizleme, başlık ağacı ve AI sinyalleri eklendi (`PageInsights`).
+> - **6.3 kısmi:** `Crawls/Show` sayfasından `IssueGroupsList` ve `ScoreBreakdown` bileşenleri ayrıldı. Sağ panelde kural başına kod örnekli "nasıl düzeltilir" bölümü ve dosyanın kalanının bileşenlere bölünmesi henüz yapılmadı.
+> - **Güvenlik:** Tarama ve rapor route'ları artık taramanın URL'deki projeye ait olduğunu doğruluyor (404).
+> - **Henüz yapılmadı:** Yeni metinler yalnızca TR ve EN dillerinde var. AI bileşenleri için radar grafiği yerine mevcut çubuk görünüm korundu.
 
 ## Faz 7 — Doğrulama
 
