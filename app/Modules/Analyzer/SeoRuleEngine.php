@@ -435,7 +435,7 @@ class SeoRuleEngine
                 'schema_types' => array_values(array_unique($schemaTypes)),
                 'raw_headers' => $headers,
                 'content_hash' => hash('sha256', $body),
-            ],
+            ] + PageExtractor::extract($dom, $url, $projectDomain),
             'findings' => $findings,
             'discovered_urls' => $discoveredUrls,
         ];

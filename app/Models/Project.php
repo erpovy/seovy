@@ -65,6 +65,11 @@ class Project extends Model
         return $this->hasMany(Report::class);
     }
 
+    public function aiVisibilityAudits(): HasMany
+    {
+        return $this->hasMany(AiVisibilityAudit::class);
+    }
+
     public function getDefaultCrawlSettings(): array
     {
         return array_merge([
