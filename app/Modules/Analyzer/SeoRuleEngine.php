@@ -280,10 +280,7 @@ class SeoRuleEngine
         }
 
         // 8. Word Count & Thin Content
-        // Strip scripts and styles for pure text analysis
-        $textContent = preg_replace('/<script\b[^>]*>(.*?)<\/script>/is', '', $body);
-        $textContent = preg_replace('/<style\b[^>]*>(.*?)<\/style>/is', '', $textContent);
-        $cleanText = trim(strip_tags($textContent));
+        $cleanText = self::extractText($body);
         $cleanWords = preg_split('/\s+/u', $cleanText, -1, PREG_SPLIT_NO_EMPTY);
         $wordCount = count($cleanWords);
 
@@ -442,6 +439,32 @@ class SeoRuleEngine
             'findings' => $findings,
             'discovered_urls' => $discoveredUrls,
         ];
+    }
+
+    /**
+     * Visible text of an HTML document: no scripts/styles/comments, tags become word breaks, entities decoded.
+     */
+    public static function extractText(string $html): string
+    {
+        $text = preg_replace('/<(script|style|noscript|template)\b[^>]*>.*?<\/\1>/is', ' ', $html) ?? $html;
+        $text = preg_replace('/<!--.*?-->/s', ' ', $text) ?? $text;
+        $text = preg_replace('/<[^>]+>/', ' ', $text) ?? $text;
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+    }
+
+    /**
+     * Whole-word, case-insensitive occurrences of a phrase in plain text.
+     */
+    public static function countPhrase(string $text, string $phrase): int
+    {
+        $phrase = trim(mb_strtolower($phrase));
+        if ($phrase === '') {
+            return 0;
+        }
+
+        return (int) preg_match_all('/(?<![\p{L}\p{N}])'.preg_quote($phrase, '/').'(?![\p{L}\p{N}])/u', mb_strtolower($text));
     }
 
     /**

@@ -31,23 +31,8 @@ class OnPageController extends Controller
 
             if ($page) {
                 $findings = $page->findings()->get();
-
-                // Compute internal link suggestions from other crawled pages
-                $pagePath = $page->path;
-                $internalLinkSuggestions = CrawledPage::where('crawl_id', $latestCrawl->id)
-                    ->where('id', '!=', $page->id)
-                    ->where('status_code', 200)
-                    ->where('is_indexable', true)
-                    ->select(['id', 'url', 'title', 'word_count'])
-                    ->take(5)
-                    ->get()
-                    ->map(function ($otherPage) {
-                        return [
-                            'url' => $otherPage->url,
-                            'title' => $otherPage->title,
-                            'reason' => 'Yüksek otoriteye sahip ilgili sayfa',
-                        ];
-                    });
+                // Internal link suggestions stay empty until a content-based matcher exists (ROADMAP 3.4);
+                // listing arbitrary pages as "related" was misleading.
             }
         }
 
@@ -73,10 +58,10 @@ class OnPageController extends Controller
         ]);
 
         $url = $request->url;
-        $focusKeyword = strtolower(trim($request->focus_keyword ?? ''));
+        $focusKeyword = mb_strtolower(trim($request->focus_keyword ?? ''));
 
-        $client = new SafeHttpClient();
-        $engine = new SeoRuleEngine();
+        $client = new SafeHttpClient;
+        $engine = new SeoRuleEngine;
 
         try {
             $response = $client->get($url);
@@ -84,14 +69,11 @@ class OnPageController extends Controller
 
             // Keyword analysis
             $keywordAnalysis = null;
-            if (!empty($focusKeyword)) {
-                $bodyLower = mb_strtolower($response->body);
-                $titleLower = mb_strtolower($analysis['page_data']['title'] ?? '');
-                $descLower = mb_strtolower($analysis['page_data']['meta_description'] ?? '');
-
-                $keywordCount = substr_count($bodyLower, $focusKeyword);
-                $inTitle = str_contains($titleLower, $focusKeyword);
-                $inDesc = str_contains($descLower, $focusKeyword);
+            if (! empty($focusKeyword)) {
+                // Count only visible text, not markup, attributes or scripts
+                $keywordCount = SeoRuleEngine::countPhrase(SeoRuleEngine::extractText($response->body), $focusKeyword);
+                $inTitle = SeoRuleEngine::countPhrase($analysis['page_data']['title'] ?? '', $focusKeyword) > 0;
+                $inDesc = SeoRuleEngine::countPhrase($analysis['page_data']['meta_description'] ?? '', $focusKeyword) > 0;
                 $density = $analysis['page_data']['word_count'] > 0
                     ? round(($keywordCount / $analysis['page_data']['word_count']) * 100, 2)
                     : 0;
@@ -115,7 +97,7 @@ class OnPageController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Analiz gerçekleştirilemedi: ' . $e->getMessage(),
+                'message' => 'Analiz gerçekleştirilemedi: '.$e->getMessage(),
             ], 422);
         }
     }

@@ -16,6 +16,23 @@ class SeoRulesTest extends TestCase
         $this->engine = new SeoRuleEngine();
     }
 
+    public function test_extract_text_ignores_markup_and_separates_block_tags(): void
+    {
+        $html = '<html><head><style>.seo{}</style><script>var seo = 1;</script></head>'
+            .'<body><p>Merhaba</p><p>dünya &amp; SEO</p><!-- seo --><a title="seo" href="/seo">bağlantı</a></body></html>';
+
+        $this->assertSame('Merhaba dünya & SEO bağlantı', SeoRuleEngine::extractText($html));
+    }
+
+    public function test_count_phrase_matches_whole_words_case_insensitively(): void
+    {
+        $text = 'SEO aracı seo için. Seovy bir SEO-aracı değil mi? seo';
+
+        $this->assertSame(4, SeoRuleEngine::countPhrase($text, 'seo'));
+        $this->assertSame(1, SeoRuleEngine::countPhrase($text, 'seo aracı'));
+        $this->assertSame(0, SeoRuleEngine::countPhrase($text, ''));
+    }
+
     public function test_detects_404_not_found(): void
     {
         $response = new SafeHttpResponse(
