@@ -117,9 +117,9 @@ const copyLlms = () => {
 
         <div class="space-y-8">
             <!-- Header -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl glass">
                 <div class="flex items-center space-x-4">
-                    <Link :href="`/projects/${project.id}`" class="p-2.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 text-slate-400 hover:text-white transition-colors">
+                    <Link :href="`/projects/${project.id}`" class="p-2.5 rounded-2xl glass-inset text-slate-400 hover:text-white transition-colors">
                         <ArrowLeft class="w-4 h-4" />
                     </Link>
                     <div>
@@ -148,7 +148,7 @@ const copyLlms = () => {
                         :href="`https://${project.domain}/robots.txt`"
                         target="_blank"
                         rel="noopener"
-                        class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white text-xs font-medium flex items-center space-x-1.5 transition-all border border-slate-700/60"
+                        class="px-3 py-2 rounded-xl glass-inset glass-hover text-slate-400 hover:text-white text-xs font-medium flex items-center space-x-1.5 transition-all"
                     >
                         <span>robots.txt</span>
                         <ExternalLink class="w-3 h-3" />
@@ -157,7 +157,7 @@ const copyLlms = () => {
             </div>
 
             <!-- Empty state -->
-            <div v-if="!audit" class="p-10 rounded-3xl bg-slate-900/50 border border-slate-800/80 text-center space-y-2">
+            <div v-if="!audit" class="p-10 rounded-3xl glass text-center space-y-2">
                 <Sparkles class="w-8 h-8 text-fuchsia-400 mx-auto" />
                 <p class="text-sm font-semibold text-white">{{ t('ai_seo.no_audit_title') }}</p>
                 <p class="text-xs text-slate-400">{{ latestCrawlId ? t('ai_seo.no_audit_desc') : t('ai_seo.no_crawl_desc') }}</p>
@@ -166,7 +166,7 @@ const copyLlms = () => {
             <template v-else>
                 <!-- Score + components -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 flex flex-col justify-between">
+                    <div class="p-6 rounded-3xl glass flex flex-col justify-between">
                         <div>
                             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('ai_seo.readiness_score') }}</span>
                             <div class="mt-3 flex items-baseline gap-1">
@@ -181,7 +181,7 @@ const copyLlms = () => {
                         <p class="mt-4 text-[11px] text-slate-500 leading-relaxed">{{ t('ai_seo.score_explain') }}</p>
                     </div>
 
-                    <div class="lg:col-span-2 p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-4">
+                    <div class="lg:col-span-2 p-6 rounded-3xl glass space-y-4">
                         <details v-for="(component, key) in audit.breakdown" :key="key" class="group">
                             <summary class="cursor-pointer list-none space-y-1.5">
                                 <div class="flex items-baseline justify-between text-xs">
@@ -190,12 +190,12 @@ const copyLlms = () => {
                                         <span class="font-bold" :class="scoreTone(component.score, component.max)">{{ component.score }}</span>/{{ component.max }}
                                     </span>
                                 </div>
-                                <div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden">
+                                <div class="w-full glass-inset rounded-full h-1.5 overflow-hidden">
                                     <div class="h-1.5 rounded-full" :class="barTone(component.score, component.max)" :style="{ width: `${(component.score / component.max) * 100}%` }"></div>
                                 </div>
                             </summary>
                             <ul v-if="component.losses.length" class="mt-3 space-y-2">
-                                <li v-for="(loss, i) in component.losses" :key="i" class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-[11px] space-y-1">
+                                <li v-for="(loss, i) in component.losses" :key="i" class="p-3 rounded-xl glass-inset text-[11px] space-y-1">
                                     <div class="flex justify-between gap-3">
                                         <span class="text-slate-300">{{ loss.reason }}</span>
                                         <span class="text-rose-400 font-bold shrink-0">−{{ loss.points }}</span>
@@ -209,7 +209,7 @@ const copyLlms = () => {
                 </div>
 
                 <!-- AI bots by group -->
-                <div class="rounded-3xl bg-slate-900/50 border border-slate-800/80 p-6 space-y-5">
+                <div class="rounded-3xl glass p-6 space-y-5">
                     <div>
                         <h2 class="text-base font-bold text-white flex items-center space-x-2">
                             <Bot class="w-5 h-5 text-indigo-400" />
@@ -226,7 +226,7 @@ const copyLlms = () => {
                             <p class="text-[11px] text-slate-400">{{ t(`ai_seo.group_${group}_desc`) }}</p>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                            <div v-for="(bot, agent) in audit.bots.groups[group]" :key="agent" class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+                            <div v-for="(bot, agent) in audit.bots.groups[group]" :key="agent" class="p-3 rounded-xl glass-inset flex items-center justify-between gap-2 text-xs">
                                 <div class="min-w-0">
                                     <div class="font-mono font-bold text-white truncate">{{ agent }}</div>
                                     <div class="text-[11px] text-slate-500 truncate">{{ bot.name }} · {{ bot.company }}</div>
@@ -253,7 +253,7 @@ const copyLlms = () => {
 
                 <!-- Entity + llms.txt status -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-3 text-xs">
+                    <div class="p-6 rounded-3xl glass space-y-3 text-xs">
                         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('ai_seo.entity_title') }}</span>
                         <template v-if="audit.schema.entity">
                             <div class="flex justify-between"><span class="text-slate-400">{{ t('ai_seo.entity_type') }}</span><span class="text-white font-semibold">{{ audit.schema.entity.type }}</span></div>
@@ -263,7 +263,7 @@ const copyLlms = () => {
                             <div class="flex justify-between gap-3"><span class="text-slate-400">sameAs</span><span class="text-white">{{ audit.schema.entity.same_as.length }} ({{ audit.schema.entity.same_as_kinds.join(', ') || '—' }})</span></div>
                         </template>
                         <p v-else class="text-rose-400">{{ t('ai_seo.entity_missing') }}</p>
-                        <div class="pt-2 border-t border-slate-800/80 space-y-1.5">
+                        <div class="pt-2 border-t border-[var(--lg-border)] space-y-1.5">
                             <div class="flex justify-between"><span class="text-slate-400">{{ t('ai_seo.about_page') }}</span><span :class="audit.schema.about_page ? 'text-emerald-400' : 'text-rose-400'">{{ audit.schema.about_page ? '✓' : '—' }}</span></div>
                             <div class="flex justify-between"><span class="text-slate-400">{{ t('ai_seo.contact_page') }}</span><span :class="audit.schema.contact_page ? 'text-emerald-400' : 'text-rose-400'">{{ audit.schema.contact_page ? '✓' : '—' }}</span></div>
                             <div class="flex justify-between"><span class="text-slate-400">{{ t('ai_seo.nap') }}</span><span :class="audit.schema.nap_consistent ? 'text-emerald-400' : 'text-amber-400'">{{ audit.schema.phones.length ? audit.schema.phones.join(' / ') : '—' }}</span></div>
@@ -272,7 +272,7 @@ const copyLlms = () => {
 
                     </div>
 
-                    <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-3 text-xs">
+                    <div class="p-6 rounded-3xl glass space-y-3 text-xs">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('ai_seo.llms_standard') }}</span>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :class="audit.llms_txt.found ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'">
@@ -291,20 +291,20 @@ const copyLlms = () => {
 
                 <!-- Most and least quotable pages -->
                 <div v-if="pageRanking.best.length || pageRanking.weakest.length" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div v-for="list in (['best', 'weakest'] as const)" :key="list" class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-3">
+                    <div v-for="list in (['best', 'weakest'] as const)" :key="list" class="p-6 rounded-3xl glass space-y-3">
                         <div>
                             <h3 class="text-sm font-semibold text-white">{{ t(`ai_seo.ranking_${list}`) }}</h3>
                             <p class="text-[11px] text-slate-500">{{ t('ai_seo.ranking_desc') }}</p>
                         </div>
                         <p v-if="!pageRanking[list].length" class="text-xs text-slate-500">{{ t('ai_seo.ranking_empty') }}</p>
                         <ul v-else class="space-y-2">
-                            <li v-for="row in pageRanking[list]" :key="row.url" class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs space-y-1">
+                            <li v-for="row in pageRanking[list]" :key="row.url" class="p-3 rounded-xl glass-inset text-xs space-y-1">
                                 <div class="flex items-center justify-between gap-2">
                                     <Link :href="`/projects/${project.id}/on-page?url=${encodeURIComponent(row.url)}`" class="text-white truncate hover:text-indigo-300">{{ row.title || row.url }}</Link>
                                     <span class="font-bold shrink-0" :class="scoreTone(row.score, row.max)">{{ row.score }}/{{ row.max }}</span>
                                 </div>
                                 <div v-if="row.missing.length" class="flex flex-wrap gap-1">
-                                    <span v-for="signal in row.missing" :key="signal" class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-400">− {{ t(`ai_seo.signal_${signal}`) }}</span>
+                                    <span v-for="signal in row.missing" :key="signal" class="px-1.5 py-0.5 rounded bg-slate-500/15 text-[10px] text-slate-400">− {{ t(`ai_seo.signal_${signal}`) }}</span>
                                 </div>
                             </li>
                         </ul>
@@ -312,7 +312,7 @@ const copyLlms = () => {
                 </div>
 
                 <!-- robots.txt helper -->
-                <div class="rounded-3xl bg-slate-900/50 border border-slate-800/80 p-6 space-y-5">
+                <div class="rounded-3xl glass p-6 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <div class="flex items-center space-x-2.5">
@@ -329,7 +329,7 @@ const copyLlms = () => {
                             </button>
                             <button
                                 @click="download(robotsText, activeRobotsTab === 'block' ? 'robots-ai-block.txt' : 'robots.txt')"
-                                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition-all flex items-center space-x-1.5"
+                                class="px-3.5 py-2 rounded-xl glass-inset glass-hover text-slate-200 font-semibold text-xs transition-all flex items-center space-x-1.5"
                             >
                                 <Download class="w-3.5 h-3.5 text-indigo-400" />
                                 <span>{{ t('ai_seo.download_file') }}</span>
@@ -337,22 +337,22 @@ const copyLlms = () => {
                         </div>
                     </div>
 
-                    <div class="flex items-center space-x-2 border-b border-slate-800 pb-3">
-                        <button @click="activeRobotsTab = 'merged'" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5" :class="activeRobotsTab === 'merged' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white bg-slate-800/50'">
+                    <div class="flex items-center space-x-2 border-b border-[var(--lg-border)] pb-3">
+                        <button @click="activeRobotsTab = 'merged'" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5" :class="activeRobotsTab === 'merged' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white bg-slate-500/10'">
                             <Layers class="w-3.5 h-3.5" /><span>{{ t('ai_seo.tab_merged') }}</span>
                         </button>
-                        <button @click="activeRobotsTab = 'block'" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5" :class="activeRobotsTab === 'block' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white bg-slate-800/50'">
+                        <button @click="activeRobotsTab = 'block'" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5" :class="activeRobotsTab === 'block' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white bg-slate-500/10'">
                             <Plus class="w-3.5 h-3.5" /><span>{{ t('ai_seo.tab_block') }}</span>
                         </button>
-                        <button v-if="robotsFound" @click="activeRobotsTab = 'original'" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5" :class="activeRobotsTab === 'original' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white bg-slate-800/50'">
+                        <button v-if="robotsFound" @click="activeRobotsTab = 'original'" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5" :class="activeRobotsTab === 'original' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white bg-slate-500/10'">
                             <FileText class="w-3.5 h-3.5" /><span>{{ t('ai_seo.tab_original') }}</span>
                         </button>
                     </div>
-                    <pre class="p-5 rounded-2xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-[380px]">{{ robotsText }}</pre>
+                    <pre class="p-5 rounded-2xl glass-inset text-xs font-mono text-slate-300 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-[380px]">{{ robotsText }}</pre>
                 </div>
 
                 <!-- llms.txt generator from real pages -->
-                <div class="rounded-3xl bg-slate-900/50 border border-slate-800/80 p-6 space-y-4">
+                <div class="rounded-3xl glass p-6 space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h2 class="text-base font-bold text-white flex items-center space-x-2">
@@ -362,7 +362,7 @@ const copyLlms = () => {
                             <p class="text-xs text-slate-400 mt-1">{{ t('ai_seo.llms_generated_desc') }}</p>
                         </div>
                         <div class="flex items-center space-x-2">
-                            <button type="button" @click="download(generatedLlmsTxt, 'llms.txt')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs flex items-center space-x-1.5 border border-slate-700/60">
+                            <button type="button" @click="download(generatedLlmsTxt, 'llms.txt')" class="px-3.5 py-2 rounded-xl glass-inset glass-hover text-slate-300 font-semibold text-xs flex items-center space-x-1.5">
                                 <Download class="w-3.5 h-3.5 text-indigo-400" /><span>{{ t('ai_seo.download_llms', {}, 'llms.txt') }}</span>
                             </button>
                             <button type="button" @click="copyLlms" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center space-x-1.5">
@@ -372,7 +372,7 @@ const copyLlms = () => {
                             </button>
                         </div>
                     </div>
-                    <pre class="p-5 rounded-2xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-[420px]">{{ generatedLlmsTxt }}</pre>
+                    <pre class="p-5 rounded-2xl glass-inset text-xs font-mono text-slate-300 overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-[420px]">{{ generatedLlmsTxt }}</pre>
                     <AiAssistPanel :endpoint="`/projects/${project.id}/ai-assist/llms-txt`" :label="t('ai_assist.llms_txt')" />
                     <div class="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/20 text-[11px] flex items-start space-x-3 text-slate-400">
                         <AlertCircle class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />

@@ -187,10 +187,11 @@ class KeywordController extends Controller
         $handle = fopen($file->getRealPath(), 'r');
         $importedCount = 0;
 
-        // Skip header if present
-        $header = fgetcsv($handle);
+        // Excel in Turkish/European locales saves CSV with ';', so pick the delimiter from the header line
+        $headerLine = (string) fgets($handle);
+        $delimiter = substr_count($headerLine, ';') > substr_count($headerLine, ',') ? ';' : ',';
 
-        while (($row = fgetcsv($handle)) !== false) {
+        while (($row = fgetcsv($handle, null, $delimiter)) !== false) {
             if (empty($row[0])) {
                 continue;
             }

@@ -168,4 +168,13 @@ class ReportingTest extends TestCase
         $this->actingAs($this->user)->getJson("/projects/{$other->id}/crawls/{$crawl->id}/rules/TITLE_MISSING/pages")->assertNotFound();
         $this->actingAs($this->user)->getJson("/projects/{$this->project->id}/crawls/{$crawl->id}/rules/bad-rule/pages")->assertNotFound();
     }
+
+    public function test_rule_pages_accepts_lowercase_rule_codes_from_older_data(): void
+    {
+        $crawl = $this->crawl(70, ['meta' => 80], [['missing_title', 'meta', 'critical']]);
+
+        $this->actingAs($this->user)->getJson("/projects/{$this->project->id}/crawls/{$crawl->id}/rules/missing_title/pages")
+            ->assertOk()
+            ->assertJsonPath('total', 1);
+    }
 }

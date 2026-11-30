@@ -11,7 +11,7 @@ const barColor = (score: number) => (score >= 80 ? 'bg-emerald-500' : score >= 6
 </script>
 
 <template>
-    <details v-if="Object.keys(scores).length" class="group rounded-2xl bg-slate-900/50 border border-slate-800/80 p-4">
+    <details v-if="Object.keys(scores).length" class="group rounded-2xl glass p-4">
         <summary class="cursor-pointer text-xs font-semibold text-slate-300 select-none">
             {{ t('crawls.score_how') }}
         </summary>
@@ -24,7 +24,7 @@ const barColor = (score: number) => (score >= 80 ? 'bg-emerald-500' : score >= 6
                         · {{ t('crawls.score_weight', { weight: weights.category[category] ?? 0 }) }}
                     </span>
                 </div>
-                <div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden">
+                <div class="w-full glass-inset rounded-full h-1.5 overflow-hidden">
                     <div class="h-1.5 rounded-full" :class="barColor(score)" :style="{ width: `${score}%` }"></div>
                 </div>
             </div>

@@ -30,7 +30,7 @@ const path = (url: string) => {
 
 <template>
     <div class="space-y-2">
-        <div v-if="groups.length === 0" class="p-8 text-center text-xs text-slate-500 rounded-2xl bg-slate-900/40 border border-slate-800/80">
+        <div v-if="groups.length === 0" class="p-8 text-center text-xs text-slate-500 rounded-2xl glass">
             {{ t('crawls.groups_empty') }}
         </div>
         <button
@@ -38,7 +38,7 @@ const path = (url: string) => {
             :key="group.rule_code"
             type="button"
             @click="emit('select', group.rule_code)"
-            class="w-full text-left p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80 hover:border-indigo-500/50 focus:outline-none focus-visible:border-indigo-500 transition-colors"
+            class="w-full text-left p-4 rounded-2xl glass hover:border-indigo-500/50 focus:outline-none focus-visible:border-indigo-500 transition-colors"
         >
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
@@ -48,7 +48,7 @@ const path = (url: string) => {
                 </div>
                 <div class="flex items-center gap-3 text-[11px] text-slate-400 shrink-0">
                     <span v-if="group.quadrant === 'quick_win'" class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300">{{ t('overview.quadrant_quick_win') }}</span>
-                    <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">{{ t(`overview.category_${group.category}`) }}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-300">{{ t(`overview.category_${group.category}`) }}</span>
                     <span>{{ t('crawls.group_impact', { impact: group.impact, effort: group.effort }) }}</span>
                     <span class="font-bold text-white">{{ t('crawls.group_pages', { count: group.affected_pages_count }) }}</span>
                 </div>

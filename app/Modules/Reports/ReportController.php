@@ -135,7 +135,8 @@ class ReportController extends Controller
 
         AuditLog::log('report.pdf_generated', 'Report', $report->id);
 
-        return back()->with('success', 'PDF Raporu başarıyla oluşturuldu.');
+        // Land on the report list so the new PDF can be opened or downloaded right away
+        return redirect()->route('reports.index', $project)->with('success', 'PDF Raporu başarıyla oluşturuldu.');
     }
 
     /**
@@ -179,15 +180,28 @@ class ReportController extends Controller
 
     public function download(Project $project, Report $report)
     {
-        Gate::authorize('view', $project);
-
-        if (! Storage::disk('local')->exists($report->file_path)) {
-            abort(404, 'Rapor dosyası sunucuda bulunamadı.');
-        }
-
+        $this->authorizeReport($project, $report);
         AuditLog::log('report.downloaded', 'Report', $report->id);
 
         return Storage::disk('local')->download($report->file_path, "{$report->title}.pdf");
+    }
+
+    /**
+     * Open the PDF in the browser instead of saving it.
+     */
+    public function view(Project $project, Report $report)
+    {
+        $this->authorizeReport($project, $report);
+        AuditLog::log('report.viewed', 'Report', $report->id);
+
+        return Storage::disk('local')->response($report->file_path, "{$report->title}.pdf");
+    }
+
+    protected function authorizeReport(Project $project, Report $report): void
+    {
+        Gate::authorize('view', $project);
+        abort_unless($report->project_id === $project->id, 404);
+        abort_unless(Storage::disk('local')->exists($report->file_path), 404, 'Rapor dosyası sunucuda bulunamadı.');
     }
 
     public function publicView(string $token)

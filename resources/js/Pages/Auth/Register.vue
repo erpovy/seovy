@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Activity, Lock, Mail, User, ArrowRight, AlertCircle } from 'lucide-vue-next';
 import LanguageSelector from '@/Components/LanguageSelector.vue';
+import AuroraBackground from '@/Components/Glass/AuroraBackground.vue';
 
 const page = usePage();
 const systemSettings = computed(() => ((page.props as any)?.system_settings) || {});
@@ -29,7 +30,8 @@ const submit = () => {
 <template>
     <Head :title="$t('auth.register_page_title')" />
 
-    <div class="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative">
+    <div class="relative isolate min-h-screen text-slate-100 ">
+        <AuroraBackground />
         <!-- Language Switcher in top right -->
         <div class="absolute top-6 right-6">
             <LanguageSelector placement="bottom" />
@@ -63,7 +65,7 @@ const submit = () => {
         </div>
 
         <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-            <div class="bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 py-8 px-6 sm:px-10 shadow-2xl rounded-3xl">
+            <div class="glass-raised py-8 px-6 sm:px-10 rounded-[var(--lg-radius-lg)]">
                 <!-- Errors -->
                 <div v-if="Object.keys(form.errors).length > 0" class="mb-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs space-y-1">
                     <div v-for="(err, field) in form.errors" :key="field" class="flex items-center space-x-2">
@@ -86,7 +88,7 @@ const submit = () => {
                                 type="text"
                                 required
                                 autofocus
-                                class="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                                class="w-full pl-10 pr-4 py-2.5 glass-input min-h-11 rounded-xl text-sm placeholder-slate-500"
                                 :placeholder="$t('auth.name_placeholder')"
                             />
                         </div>
@@ -104,7 +106,7 @@ const submit = () => {
                                 v-model="form.email"
                                 type="email"
                                 required
-                                class="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                                class="w-full pl-10 pr-4 py-2.5 glass-input min-h-11 rounded-xl text-sm placeholder-slate-500"
                                 :placeholder="$t('auth.email_placeholder')"
                             />
                         </div>
@@ -122,7 +124,7 @@ const submit = () => {
                                 v-model="form.password"
                                 type="password"
                                 required
-                                class="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                                class="w-full pl-10 pr-4 py-2.5 glass-input min-h-11 rounded-xl text-sm placeholder-slate-500"
                                 :placeholder="$t('auth.password_placeholder')"
                             />
                         </div>
@@ -140,7 +142,7 @@ const submit = () => {
                                 v-model="form.password_confirmation"
                                 type="password"
                                 required
-                                class="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                                class="w-full pl-10 pr-4 py-2.5 glass-input min-h-11 rounded-xl text-sm placeholder-slate-500"
                                 :placeholder="$t('auth.password_placeholder')"
                             />
                         </div>
@@ -158,7 +160,7 @@ const submit = () => {
                     </div>
                 </form>
 
-                <div class="mt-6 text-center text-xs text-slate-400 border-t border-slate-800 pt-5">
+                <div class="mt-6 text-center text-xs text-slate-400 border-t border-[var(--lg-border)] pt-5">
                     {{ $t('auth.have_account') }}
                     <Link href="/login" class="text-indigo-400 hover:text-indigo-300 font-semibold ml-1">
                         {{ $t('auth.login_link') }}

@@ -27,7 +27,7 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#6366f1', // Indigo 500
+        color: '#f97316', // Brand orange
         showSpinner: true,
     },
 });

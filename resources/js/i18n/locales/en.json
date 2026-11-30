@@ -68,6 +68,7 @@
         "last_check": "Last check"
     },
   "nav": {
+    "menu": "Menu",
     "dashboard": "Dashboard",
     "websites": "Websites",
     "seo_workspace": "SEO Workspace",
@@ -402,6 +403,7 @@
     "live_progress": "Live Crawl Progress",
     "avg_response_time": "Avg Response Time",
     "tab_findings": "Technical Findings & Issues",
+    "tabs_label": "Crawl report views",
     "tab_groups": "Issue Groups",
     "groups_empty": "No issues found in this crawl.",
     "group_pages": "{count} pages",
@@ -570,6 +572,7 @@
     "due_date": "Due Date"
   },
   "reports": {
+    "view": "View",
     "page_title": "Audit Reports",
     "title": "Audit Reports & Exports",
     "subtitle": "Generated PDF audit reports, CSV exports, and secure client sharing links.",

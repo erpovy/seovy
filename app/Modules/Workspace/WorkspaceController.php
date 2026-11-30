@@ -131,6 +131,6 @@ class WorkspaceController extends Controller
 
         return response()->streamDownload(function () use ($data) {
             echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        }, "workspace-{$workspace->slug}-export-".date('Y-m-d').'.json');
+        }, "workspace-{$workspace->slug}-export-".date('Y-m-d').'.json', ['Content-Type' => 'application/json; charset=UTF-8']);
     }
 }

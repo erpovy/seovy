@@ -25,6 +25,7 @@ import {
 } from 'lucide-vue-next';
 import LanguageSelector from '@/Components/LanguageSelector.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
+import AuroraBackground from '@/Components/Glass/AuroraBackground.vue';
 import { useTheme } from '@/composables/useTheme';
 import { useI18n } from '@/i18n';
 
@@ -89,9 +90,10 @@ const switchWorkspace = (workspaceId: number) => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row antialiased">
+    <div class="relative isolate min-h-screen text-slate-100 flex flex-col md:flex-row antialiased">
+        <AuroraBackground />
         <!-- Sidebar Navigation (Desktop) -->
-        <aside class="hidden md:flex flex-col w-64 bg-slate-900/60 border-r border-slate-800/80 p-4 justify-between backdrop-blur-md sticky top-0 h-screen z-30">
+        <aside class="glass hidden md:flex flex-col w-64 shrink-0 m-3 mr-0 rounded-[var(--lg-radius-lg)] p-4 justify-between sticky top-3 h-[calc(100vh-1.5rem)] overflow-y-auto z-30">
             <div class="space-y-6">
                 <!-- Brand / Logo & Plan Badge -->
                 <div class="px-2 space-y-2.5">
@@ -125,7 +127,7 @@ const switchWorkspace = (workspaceId: number) => {
                     <div>
                         <Link
                             href="/billing"
-                            class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-950/40 via-purple-950/20 to-slate-900 border border-indigo-500/20 hover:border-indigo-500/50 hover:bg-slate-800/80 transition-all group/plan shadow-sm"
+                            class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500/15 via-fuchsia-500/10 to-transparent border border-indigo-400/25 hover:border-indigo-400/50 transition-all group/plan"
                             :title="t('nav.manage_subscription', 'Aboneliği ve Kotaları Yönet')"
                         >
                             <div class="flex items-center space-x-2 min-w-0">
@@ -137,7 +139,7 @@ const switchWorkspace = (workspaceId: number) => {
                                     <span class="text-[9px] uppercase tracking-wider font-semibold text-slate-400 leading-none mb-0.5">
                                         {{ t('nav.active_plan', 'Aktif Paket') }}
                                     </span>
-                                    <span class="text-xs font-bold text-white group-hover/plan:text-indigo-300 transition-colors truncate">
+                                    <span class="text-xs font-bold text-slate-100 group-hover/plan:text-indigo-300 transition-colors truncate">
                                         {{ currentPlanName }}
                                     </span>
                                 </div>
@@ -154,7 +156,7 @@ const switchWorkspace = (workspaceId: number) => {
                 <div class="relative px-2">
                     <button
                         @click="workspaceDropdownOpen = !workspaceDropdownOpen"
-                        class="w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 transition-all text-slate-300"
+                        class="glass-inset glass-hover w-full min-h-9 flex items-center justify-between px-3 py-2 text-xs font-medium rounded-xl transition-all text-slate-300"
                     >
                         <span class="truncate">{{ auth.current_workspace?.name ?? t('nav.select_workspace') }}</span>
                         <ChevronDown class="w-3.5 h-3.5 text-slate-400 ml-1 shrink-0" />
@@ -163,7 +165,7 @@ const switchWorkspace = (workspaceId: number) => {
                     <!-- Switcher Menu -->
                     <div
                         v-if="workspaceDropdownOpen"
-                        class="absolute left-2 right-2 mt-1 py-1 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl z-50 text-xs space-y-0.5"
+                        class="glass-overlay absolute left-2 right-2 mt-1 py-1 rounded-xl z-50 text-xs space-y-0.5"
                     >
                         <div class="px-3 py-1.5 font-semibold text-slate-500 uppercase tracking-wider text-[10px]">
                             {{ t('nav.my_workspaces') }}
@@ -178,7 +180,7 @@ const switchWorkspace = (workspaceId: number) => {
                             <span class="truncate">{{ ws.name }}</span>
                             <span class="text-[10px] text-slate-500 capitalize">{{ ws.role }}</span>
                         </button>
-                        <div class="border-t border-slate-800 my-1"></div>
+                        <div class="border-t border-[var(--lg-border)] my-1"></div>
                         <Link
                             href="/workspaces"
                             class="block px-3 py-1.5 text-indigo-400 hover:text-indigo-300 font-medium"
@@ -194,7 +196,7 @@ const switchWorkspace = (workspaceId: number) => {
                     <Link
                         href="/dashboard"
                         class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all"
-                        :class="$page.url.startsWith('/dashboard') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'"
+                        :class="$page.url.startsWith('/dashboard') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'glass-hover text-slate-400 hover:text-white'"
                     >
                         <LayoutDashboard class="w-4 h-4" />
                         <span>{{ t('nav.dashboard') }}</span>
@@ -203,7 +205,7 @@ const switchWorkspace = (workspaceId: number) => {
                     <Link
                         href="/projects"
                         class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all"
-                        :class="$page.url.startsWith('/projects') && !$page.url.includes('/keywords') && !$page.url.includes('/reports') && !$page.url.includes('/integrations') && !$page.url.includes('/tasks') && !$page.url.includes('/on-page') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'"
+                        :class="$page.url.startsWith('/projects') && !$page.url.includes('/keywords') && !$page.url.includes('/reports') && !$page.url.includes('/integrations') && !$page.url.includes('/tasks') && !$page.url.includes('/on-page') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'glass-hover text-slate-400 hover:text-white'"
                     >
                         <Globe class="w-4 h-4" />
                         <span>{{ t('nav.websites') }}</span>
@@ -211,7 +213,7 @@ const switchWorkspace = (workspaceId: number) => {
 
                     <Link href="/security/php2shell"
                         class="flex min-h-11 items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all"
-                        :class="$page.url.startsWith('/security/php2shell') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'">
+                        :class="$page.url.startsWith('/security/php2shell') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'glass-hover text-slate-400 hover:text-white'">
                         <Shield class="w-4 h-4" aria-hidden="true" />
                         <span>{{ t('php2shell.nav') }}</span>
                     </Link>
@@ -223,7 +225,7 @@ const switchWorkspace = (workspaceId: number) => {
                     <Link
                         v-if="auth.current_workspace"
                         :href="`/projects`"
-                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-800/40"
+                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all glass-hover text-slate-400 hover:text-white"
                     >
                         <Search class="w-4 h-4 text-violet-400" />
                         <span>{{ t('nav.technical_crawler') }}</span>
@@ -231,7 +233,7 @@ const switchWorkspace = (workspaceId: number) => {
 
                     <Link
                         href="/projects"
-                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-800/40"
+                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all glass-hover text-slate-400 hover:text-white"
                     >
                         <FileText class="w-4 h-4 text-cyan-400" />
                         <span>{{ t('nav.onpage_serp') }}</span>
@@ -239,7 +241,7 @@ const switchWorkspace = (workspaceId: number) => {
 
                     <Link
                         href="/projects"
-                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-800/40"
+                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all glass-hover text-slate-400 hover:text-white"
                     >
                         <TrendingUp class="w-4 h-4 text-emerald-400" />
                         <span>{{ t('nav.rank_keywords') }}</span>
@@ -253,7 +255,7 @@ const switchWorkspace = (workspaceId: number) => {
                         v-if="auth.current_workspace"
                         :href="`/workspaces/${auth.current_workspace.id}/members`"
                         class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all"
-                        :class="$page.url.includes('/members') ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'"
+                        :class="$page.url.includes('/members') ? 'bg-indigo-600 text-white' : 'glass-hover text-slate-400 hover:text-white'"
                     >
                         <Users class="w-4 h-4" />
                         <span>{{ t('nav.team_roles') }}</span>
@@ -262,7 +264,7 @@ const switchWorkspace = (workspaceId: number) => {
                     <Link
                         href="/billing"
                         class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all"
-                        :class="$page.url.startsWith('/billing') ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/40'"
+                        :class="$page.url.startsWith('/billing') ? 'bg-indigo-600 text-white' : 'glass-hover text-slate-400 hover:text-white'"
                     >
                         <CreditCard class="w-4 h-4 text-amber-400" />
                         <span>{{ t('nav.plan_billing') }}</span>
@@ -307,7 +309,7 @@ const switchWorkspace = (workspaceId: number) => {
             </div>
 
             <!-- Footer: Language Selector & User Profile -->
-            <div class="border-t border-slate-800/80 pt-3 px-2 space-y-2 relative">
+            <div class="border-t border-[var(--lg-border)] pt-3 px-2 space-y-2 relative mt-4">
                 <!-- Language Selector & Theme Toggle -->
                 <div class="flex items-center space-x-2">
                     <div class="flex-1 min-w-0">
@@ -319,7 +321,7 @@ const switchWorkspace = (workspaceId: number) => {
                 <!-- User Profile Button -->
                 <button
                     @click="userDropdownOpen = !userDropdownOpen"
-                    class="w-full flex items-center justify-between p-2 rounded-xl hover:bg-slate-800/60 transition-colors text-left"
+                    class="glass-hover w-full flex items-center justify-between p-2 rounded-xl transition-colors text-left"
                 >
                     <div class="flex items-center space-x-2.5 truncate">
                         <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
@@ -336,17 +338,17 @@ const switchWorkspace = (workspaceId: number) => {
                 <!-- User Dropdown Menu -->
                 <div
                     v-if="userDropdownOpen"
-                    class="absolute bottom-16 left-2 right-2 py-1 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl z-50 text-xs"
+                    class="glass-overlay absolute bottom-16 left-2 right-2 py-1 rounded-xl z-50 text-xs"
                 >
                     <Link
                         href="/profile"
-                        class="flex items-center space-x-2 px-3 py-2 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+                        class="glass-hover flex items-center space-x-2 px-3 py-2 text-slate-300 hover:text-white transition-colors"
                         @click="userDropdownOpen = false"
                     >
                         <UserIcon class="w-3.5 h-3.5" />
                         <span>{{ t('nav.profile_settings') }}</span>
                     </Link>
-                    <div class="border-t border-slate-800 my-1"></div>
+                    <div class="border-t border-[var(--lg-border)] my-1"></div>
                     <Link
                         href="/logout"
                         method="post"
@@ -363,7 +365,7 @@ const switchWorkspace = (workspaceId: number) => {
         <!-- Main Content Area -->
         <div class="flex-1 flex flex-col min-w-0">
             <!-- Mobile Top Bar -->
-            <header class="md:hidden flex items-center justify-between px-4 py-3 bg-slate-900/80 border-b border-slate-800 sticky top-0 z-40">
+            <header class="glass md:hidden flex items-center justify-between gap-2 mx-3 mt-3 px-3 py-2.5 rounded-[var(--lg-radius)] sticky top-3 z-40">
                 <Link href="/dashboard" class="flex items-center space-x-2 min-w-0">
                     <template v-if="activeLogo && !logoFailed">
                         <img
@@ -388,7 +390,9 @@ const switchWorkspace = (workspaceId: number) => {
                     <LanguageSelector compact placement="bottom" />
                     <button
                         @click="mobileMenuOpen = !mobileMenuOpen"
-                        class="p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-white"
+                        class="glass-inset glass-hover min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-400 hover:text-white"
+                        :aria-expanded="mobileMenuOpen"
+                        :aria-label="t('nav.menu')"
                     >
                         <Menu v-if="!mobileMenuOpen" class="w-5 h-5" />
                         <X v-else class="w-5 h-5" />
@@ -399,12 +403,12 @@ const switchWorkspace = (workspaceId: number) => {
             <!-- Mobile Menu Drawer -->
             <div
                 v-if="mobileMenuOpen"
-                class="md:hidden bg-slate-900/95 border-b border-slate-800 p-4 space-y-3 z-30"
+                class="glass-raised md:hidden mx-3 mt-2 rounded-[var(--lg-radius)] p-4 space-y-3 z-30"
             >
                 <!-- Mobile Plan Badge -->
                 <Link
                     href="/billing"
-                    class="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-xs text-white"
+                    class="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-400/25 text-xs text-white"
                     @click="mobileMenuOpen = false"
                 >
                     <div class="flex items-center space-x-2">
@@ -421,7 +425,7 @@ const switchWorkspace = (workspaceId: number) => {
                 <nav class="space-y-1">
                     <Link
                         href="/dashboard"
-                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800"
+                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium glass-hover text-slate-300"
                         @click="mobileMenuOpen = false"
                     >
                         <LayoutDashboard class="w-4 h-4" />
@@ -429,21 +433,21 @@ const switchWorkspace = (workspaceId: number) => {
                     </Link>
                     <Link
                         href="/projects"
-                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800"
+                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium glass-hover text-slate-300"
                         @click="mobileMenuOpen = false"
                     >
                         <Globe class="w-4 h-4" />
                         <span>{{ t('nav.websites') }}</span>
                     </Link>
                     <Link href="/security/php2shell"
-                        class="flex min-h-11 items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800"
+                        class="flex min-h-11 items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium glass-hover text-slate-300"
                         @click="mobileMenuOpen = false">
                         <Shield class="w-4 h-4" aria-hidden="true" />
                         <span>{{ t('php2shell.nav') }}</span>
                     </Link>
                     <Link
                         href="/billing"
-                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800"
+                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium glass-hover text-slate-300"
                         @click="mobileMenuOpen = false"
                     >
                         <CreditCard class="w-4 h-4" />
@@ -451,7 +455,7 @@ const switchWorkspace = (workspaceId: number) => {
                     </Link>
                     <Link
                         href="/profile"
-                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800"
+                        class="flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium glass-hover text-slate-300"
                         @click="mobileMenuOpen = false"
                     >
                         <UserIcon class="w-4 h-4" />

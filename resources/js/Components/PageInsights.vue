@@ -46,7 +46,7 @@ const signals = computed(() => {
 <template>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Social share preview -->
-        <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-3">
+        <div class="p-6 rounded-3xl glass space-y-3">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Share2 class="w-3.5 h-3.5" /> {{ t('page_insights.og_preview') }}
             </span>
@@ -63,7 +63,7 @@ const signals = computed(() => {
         </div>
 
         <!-- Heading outline -->
-        <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-3">
+        <div class="p-6 rounded-3xl glass space-y-3">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <ListTree class="w-3.5 h-3.5" /> {{ t('page_insights.headings') }}
             </span>
@@ -84,7 +84,7 @@ const signals = computed(() => {
         </div>
 
         <!-- AI quotability signals -->
-        <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-3">
+        <div class="p-6 rounded-3xl glass space-y-3">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles class="w-3.5 h-3.5" /> {{ t('page_insights.ai_signals') }}
             </span>

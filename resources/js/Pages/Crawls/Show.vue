@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import GlassTabs from '@/Components/Glass/GlassTabs.vue';
 import ScoreBreakdown from '@/Components/Crawls/ScoreBreakdown.vue';
 import IssueGroupsList from '@/Components/Crawls/IssueGroupsList.vue';
 import FindingsTable from '@/Components/Crawls/FindingsTable.vue';
@@ -193,7 +194,7 @@ const filterSeverity = (sev?: string) => {
             <!-- Back & Header -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="flex items-center space-x-3">
-                    <Link :href="`/projects/${project.id}`" class="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition-colors">
+                    <Link :href="`/projects/${project.id}`" class="p-2 rounded-xl glass text-slate-400 hover:text-white transition-colors">
                         <ArrowLeft class="w-4 h-4" />
                     </Link>
                     <div>
@@ -201,7 +202,7 @@ const filterSeverity = (sev?: string) => {
                             <h1 class="text-xl sm:text-2xl font-bold text-white">{{ t('crawls.report_title', { id: crawl.id }) }}</h1>
                             <span
                                 class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
-                                :class="currentStatus === 'completed' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : (currentStatus === 'running' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 animate-pulse' : 'bg-slate-800 text-slate-400')"
+                                :class="currentStatus === 'completed' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : (currentStatus === 'running' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 animate-pulse' : 'bg-slate-500/15 text-slate-400')"
                             >
                                 {{ currentStatus }}
                             </span>
@@ -234,7 +235,7 @@ const filterSeverity = (sev?: string) => {
                     <template v-else>
                         <a
                             :href="`/projects/${project.id}/crawls/${crawl.id}/export-csv`"
-                            class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold border border-slate-800 flex items-center space-x-1.5 transition-all"
+                            class="px-3.5 py-2 rounded-xl glass-inset glass-hover text-slate-300 hover:text-white text-xs font-semibold border border-[var(--lg-border)] flex items-center space-x-1.5 transition-all"
                         >
                             <FileSpreadsheet class="w-3.5 h-3.5 text-emerald-400" />
                             <span>{{ t('crawls.export_csv') }}</span>
@@ -262,7 +263,7 @@ const filterSeverity = (sev?: string) => {
                     </span>
                     <span>{{ pagesCrawled }} / {{ crawl.max_pages }} (%{{ Math.round((pagesCrawled / crawl.max_pages) * 100) }})</span>
                 </div>
-                <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden">
+                <div class="w-full glass-inset rounded-full h-2 overflow-hidden">
                     <div
                         class="bg-indigo-500 h-2 rounded-full transition-all duration-500"
                         :style="{ width: `${Math.min(100, Math.round((pagesCrawled / crawl.max_pages) * 100))}%` }"
@@ -272,24 +273,24 @@ const filterSeverity = (sev?: string) => {
 
             <!-- Metrics Highlight Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <div class="p-5 rounded-2xl bg-slate-900/50 border border-slate-800/80">
+                <div class="p-5 rounded-2xl glass">
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">{{ t('projects.health_score') }}</span>
                     <div class="mt-2 text-2xl font-bold text-white">
                         {{ healthScore !== null ? healthScore + '%' : '—' }}
                     </div>
                 </div>
 
-                <div class="p-5 rounded-2xl bg-slate-900/50 border border-slate-800/80">
+                <div class="p-5 rounded-2xl glass">
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">{{ t('projects.pages_crawled') }}</span>
                     <div class="mt-2 text-2xl font-bold text-white">{{ pagesCrawled }}</div>
                 </div>
 
-                <div class="p-5 rounded-2xl bg-slate-900/50 border border-slate-800/80">
+                <div class="p-5 rounded-2xl glass">
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">{{ t('crawls.avg_response_time') }}</span>
                     <div class="mt-2 text-2xl font-bold text-white">{{ crawl.avg_response_time_ms ? crawl.avg_response_time_ms + ' ms' : '—' }}</div>
                 </div>
 
-                <div class="p-5 rounded-2xl bg-slate-900/50 border border-slate-800/80">
+                <div class="p-5 rounded-2xl glass">
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">{{ t('projects.critical_errors') }}</span>
                     <div class="mt-2 text-2xl font-bold text-rose-400">{{ severityCounts.critical }}</div>
                 </div>
@@ -299,29 +300,16 @@ const filterSeverity = (sev?: string) => {
             <ScoreBreakdown :scores="categoryScores" :weights="scoreWeights" />
 
             <!-- View Mode Switcher Tabs (Findings vs Pages) -->
-            <div class="flex items-center space-x-3 border-b border-slate-800 pb-3">
-                <button
-                    @click="activeTab = 'groups'"
-                    class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
-                    :class="activeTab === 'groups' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white bg-slate-900/60'"
-                >
-                    {{ t('crawls.tab_groups') }} ({{ issueGroups.length }})
-                </button>
-                <button
-                    @click="activeTab = 'findings'"
-                    class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
-                    :class="activeTab === 'findings' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white bg-slate-900/60'"
-                >
-                    {{ t('crawls.tab_findings') }} ({{ findings.total }})
-                </button>
-                <button
-                    @click="activeTab = 'pages'"
-                    class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
-                    :class="activeTab === 'pages' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'text-slate-400 hover:text-white bg-slate-900/60'"
-                >
-                    {{ t('crawls.tab_pages') }} ({{ pages.total }})
-                </button>
-            </div>
+            <GlassTabs
+                v-model="activeTab"
+                :label="t('crawls.tabs_label')"
+                :tabs="[
+                    { key: 'groups' as const, label: t('crawls.tab_groups'), count: issueGroups.length },
+                    { key: 'findings' as const, label: t('crawls.tab_findings'), count: findings.total },
+                    { key: 'pages' as const, label: t('crawls.tab_pages'), count: pages.total },
+                ]"
+            />
+
 
             <!-- Issue Groups Tab: one row per rule, worst first -->
             <IssueGroupsList v-if="activeTab === 'groups'" :groups="issueGroups" @select="filterRule" />
@@ -336,20 +324,20 @@ const filterSeverity = (sev?: string) => {
                     </button>
                 </div>
                 <!-- Search and Filters Bar -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/40 p-3 rounded-2xl border border-slate-800/80">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass p-3 rounded-2xl">
                     <!-- Severity Filter Pills -->
                     <div class="flex items-center flex-wrap gap-1.5 text-xs">
                         <button
                             @click="filterSeverity()"
                             class="px-3 py-1.5 rounded-lg border transition-all"
-                            :class="!filters.severity ? 'bg-indigo-600 text-white border-indigo-500 font-semibold shadow-sm' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'"
+                            :class="!filters.severity ? 'bg-indigo-600 text-white border-indigo-500 font-semibold shadow-sm' : 'glass-inset text-slate-400 border-[var(--lg-border)] hover:text-white'"
                         >
                             {{ t('crawls.filter_all') }} ({{ findings.total }})
                         </button>
                         <button
                             @click="filterSeverity('critical')"
                             class="px-3 py-1.5 rounded-lg border transition-all flex items-center space-x-1.5"
-                            :class="filters.severity === 'critical' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-semibold' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-rose-400'"
+                            :class="filters.severity === 'critical' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-semibold' : 'glass-inset text-slate-400 border-[var(--lg-border)] hover:text-rose-400'"
                         >
                             <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                             <span>{{ t('common.critical') }} ({{ severityCounts.critical }})</span>
@@ -357,7 +345,7 @@ const filterSeverity = (sev?: string) => {
                         <button
                             @click="filterSeverity('warning')"
                             class="px-3 py-1.5 rounded-lg border transition-all flex items-center space-x-1.5"
-                            :class="filters.severity === 'warning' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-semibold' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-amber-400'"
+                            :class="filters.severity === 'warning' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-semibold' : 'glass-inset text-slate-400 border-[var(--lg-border)] hover:text-amber-400'"
                         >
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                             <span>{{ t('common.warning') }} ({{ severityCounts.warning }})</span>
@@ -365,7 +353,7 @@ const filterSeverity = (sev?: string) => {
                         <button
                             @click="filterSeverity('notice')"
                             class="px-3 py-1.5 rounded-lg border transition-all flex items-center space-x-1.5"
-                            :class="filters.severity === 'notice' ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 font-semibold' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-indigo-400'"
+                            :class="filters.severity === 'notice' ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 font-semibold' : 'glass-inset text-slate-400 border-[var(--lg-border)] hover:text-indigo-400'"
                         >
                             <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
                             <span>{{ t('common.notice') }} ({{ severityCounts.notice }})</span>
@@ -380,7 +368,7 @@ const filterSeverity = (sev?: string) => {
                             v-model="searchQuery"
                             @input="onSearchInput"
                             :placeholder="t('crawls.search_findings_placeholder')"
-                            class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-8 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                            class="w-full glass-input rounded-xl pl-9 pr-8 py-1.5 text-xs text-white placeholder-slate-500"
                         />
                         <button
                             v-if="searchQuery"
