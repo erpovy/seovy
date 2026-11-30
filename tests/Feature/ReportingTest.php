@@ -146,4 +146,26 @@ class ReportingTest extends TestCase
         $this->actingAs($this->user)->get("/projects/{$other->id}/crawls/{$crawl->id}/status")->assertNotFound();
         $this->actingAs($this->user)->get("/projects/{$this->project->id}/crawls/{$crawl->id}")->assertOk();
     }
+
+    public function test_crawl_page_ships_fix_examples_and_lists_every_page_a_rule_hit(): void
+    {
+        $crawl = $this->crawl(70, ['meta' => 80], [['TITLE_MISSING', 'meta', 'critical'], ['CONTENT_THIN', 'content', 'warning']]);
+
+        $this->actingAs($this->user)->get("/projects/{$this->project->id}/crawls/{$crawl->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('fixGuides.TITLE_MISSING.lang', 'html')
+                ->where('fixGuides.TITLE_MISSING.code', fn ($code) => str_contains($code, '<title>'))
+                ->missing('fixGuides.CONTENT_THIN')); // no code-level fix for thin content
+
+        $this->actingAs($this->user)->getJson("/projects/{$this->project->id}/crawls/{$crawl->id}/rules/TITLE_MISSING/pages")
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('pages.0.url', 'https://site.test/a');
+        $this->actingAs($this->user)->getJson("/projects/{$this->project->id}/crawls/{$crawl->id}/rules/H1_MISSING/pages")
+            ->assertJsonPath('total', 0);
+
+        $other = Project::create(['workspace_id' => $this->project->workspace_id, 'name' => 'B', 'domain' => 'b.test', 'start_url' => 'https://b.test']);
+        $this->actingAs($this->user)->getJson("/projects/{$other->id}/crawls/{$crawl->id}/rules/TITLE_MISSING/pages")->assertNotFound();
+        $this->actingAs($this->user)->getJson("/projects/{$this->project->id}/crawls/{$crawl->id}/rules/bad-rule/pages")->assertNotFound();
+    }
 }

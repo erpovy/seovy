@@ -126,6 +126,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project}/crawls/start', [CrawlController::class, 'start'])->name('crawls.start');
     Route::get('/projects/{project}/crawls/{crawl}', [CrawlController::class, 'show'])->name('crawls.show');
     Route::get('/projects/{project}/crawls/{crawl}/status', [CrawlController::class, 'status'])->name('crawls.status');
+    Route::get('/projects/{project}/crawls/{crawl}/rules/{rule}/pages', [CrawlController::class, 'rulePages'])
+        ->where('rule', '[A-Z0-9_]{1,50}')->name('crawls.rule-pages');
     Route::post('/projects/{project}/crawls/{crawl}/pause', [CrawlController::class, 'pause'])->name('crawls.pause');
     Route::post('/projects/{project}/crawls/{crawl}/cancel', [CrawlController::class, 'cancel'])->name('crawls.cancel');
     Route::get('/projects/{project}/crawls/{crawl1}/compare/{crawl2}', [CrawlController::class, 'compare'])->name('crawls.compare');
