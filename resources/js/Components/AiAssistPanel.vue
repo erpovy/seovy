@@ -78,13 +78,13 @@ const copy = (text: string, key: string) => {
 
         <p v-if="error" class="text-xs text-rose-400">{{ error }}</p>
 
-        <div v-if="result" class="p-4 rounded-2xl bg-slate-950/60 border border-fuchsia-500/20 space-y-3 text-xs">
+        <div v-if="result" class="p-4 rounded-2xl bg-white/[0.03] border border-fuchsia-500/20 space-y-3 text-xs">
             <div class="flex items-center justify-between">
                 <span class="font-semibold text-fuchsia-300">{{ result.title }}</span>
                 <span class="text-[10px] text-slate-500">{{ t('ai_assist.review_note') }}</span>
             </div>
             <ul v-if="result.items.length" class="space-y-2">
-                <li v-for="(item, i) in result.items" :key="i" class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex justify-between gap-3">
+                <li v-for="(item, i) in result.items" :key="i" class="p-3 rounded-xl glass flex justify-between gap-3">
                     <div class="space-y-1 min-w-0">
                         <div v-if="item.label" class="font-semibold text-white">{{ item.label }}</div>
                         <div class="text-slate-300 break-words">{{ item.text }}</div>
@@ -105,7 +105,7 @@ const copy = (text: string, key: string) => {
                         {{ copiedKey === 'code' ? t('common.copied') : t('ai_assist.copy') }}
                     </button>
                 </div>
-                <pre class="p-4 rounded-xl bg-slate-950 border border-slate-800 font-mono text-[11px] text-slate-300 overflow-x-auto whitespace-pre-wrap max-h-80">{{ result.code }}</pre>
+                <pre class="p-4 rounded-xl glass-inset font-mono text-[11px] text-slate-300 overflow-x-auto whitespace-pre-wrap max-h-80">{{ result.code }}</pre>
             </div>
         </div>
     </div>

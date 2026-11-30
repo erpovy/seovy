@@ -13,10 +13,10 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <div class="rounded-3xl bg-slate-900/50 border border-slate-800/80 overflow-hidden">
+    <div class="rounded-3xl glass overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-950/70 text-slate-400 border-b border-slate-800 font-semibold uppercase tracking-wider text-[11px]">
+                <thead class="bg-white/[0.03] text-slate-400 border-b border-[var(--lg-border)] font-semibold uppercase tracking-wider text-[11px]">
                     <tr>
                         <th class="p-4 w-72">{{ t('crawls.col_issue') }}</th>
                         <th class="p-4 w-80">{{ t('crawls.col_affected_page') }}</th>
@@ -25,14 +25,14 @@ const { t } = useI18n();
                         <th class="p-4 text-right w-44">{{ t('crawls.col_action') }}</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/60">
+                <tbody class="divide-y divide-[var(--lg-border)]">
                     <tr v-if="findings.data.length === 0">
                         <td colspan="5" class="p-12 text-center text-slate-500">
                             <AlertCircle class="w-8 h-8 mx-auto mb-2 text-slate-600" />
                             <div class="text-sm font-medium text-slate-400">{{ t('crawls.no_issues') }}</div>
                         </td>
                     </tr>
-                    <tr v-for="finding in findings.data" :key="finding.id" class="hover:bg-slate-800/30 transition-colors group">
+                    <tr v-for="finding in findings.data" :key="finding.id" class="glass-hover transition-colors group">
                         <td class="p-4 align-top">
                             <div class="flex items-center space-x-2 mb-1.5">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider" :class="severityBadgeClass(finding.severity)">
@@ -71,7 +71,7 @@ const { t } = useI18n();
 
                         <td class="p-4 align-top">
                             <div class="space-y-1.5">
-                                <div v-if="formatEvidenceSummary(finding, t)" class="inline-block px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300">
+                                <div v-if="formatEvidenceSummary(finding, t)" class="inline-block px-2.5 py-1 rounded-lg glass-inset text-[11px] font-mono text-slate-300">
                                     {{ formatEvidenceSummary(finding, t) }}
                                 </div>
                                 <div v-if="finding.recommendation" class="text-[11px] text-slate-400 line-clamp-2 leading-relaxed flex items-start space-x-1">
@@ -82,7 +82,7 @@ const { t } = useI18n();
                         </td>
 
                         <td class="p-4 align-top">
-                            <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-300 text-[11px] font-medium border border-slate-700/50">
+                            <span class="px-2.5 py-1 rounded-lg glass-inset text-slate-300 text-[11px] font-medium">
                                 {{ t(`overview.category_${finding.category}`) }}
                             </span>
                         </td>
@@ -92,7 +92,7 @@ const { t } = useI18n();
                                 <button
                                     type="button"
                                     @click="emit('inspect', finding)"
-                                    class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 font-medium text-xs flex items-center space-x-1 transition-all"
+                                    class="px-2.5 py-1.5 rounded-xl glass-inset glass-hover text-slate-300 hover:text-white font-medium text-xs flex items-center space-x-1 transition-all"
                                 >
                                     <Eye class="w-3.5 h-3.5 text-indigo-400" />
                                     <span>{{ t('crawls.inspect') }}</span>

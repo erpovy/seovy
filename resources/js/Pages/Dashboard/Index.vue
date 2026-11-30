@@ -60,7 +60,7 @@ defineProps<{
             <!-- Stats Grid -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <!-- Average Health Score -->
-                <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 relative overflow-hidden">
+                <div class="p-5 rounded-2xl glass relative overflow-hidden">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('dashboard.avg_health_score') }}</span>
                         <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
@@ -79,7 +79,7 @@ defineProps<{
                 </div>
 
                 <!-- Total Projects -->
-                <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <div class="p-5 rounded-2xl glass">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('dashboard.total_websites') }}</span>
                         <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
@@ -93,7 +93,7 @@ defineProps<{
                 </div>
 
                 <!-- Pages Crawled -->
-                <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <div class="p-5 rounded-2xl glass">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('projects.pages_crawled') }}</span>
                         <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
@@ -107,7 +107,7 @@ defineProps<{
                 </div>
 
                 <!-- Critical Issues -->
-                <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <div class="p-5 rounded-2xl glass">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('dashboard.active_issues') }}</span>
                         <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
@@ -121,7 +121,7 @@ defineProps<{
                 </div>
 
                 <!-- Open Tasks -->
-                <div class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <div class="p-5 rounded-2xl glass">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('nav.technical_crawler') }}</span>
                         <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
@@ -149,7 +149,7 @@ defineProps<{
                         </Link>
                     </div>
 
-                    <div v-if="projects.length === 0" class="p-8 rounded-2xl bg-slate-900/40 border border-slate-800/80 text-center">
+                    <div v-if="projects.length === 0" class="p-8 rounded-2xl glass text-center">
                         <Globe class="w-12 h-12 text-slate-600 mx-auto mb-3" />
                         <h3 class="text-base font-semibold text-white">{{ t('dashboard.no_audits') }}</h3>
                         <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1 mb-4">
@@ -168,10 +168,10 @@ defineProps<{
                         <div
                             v-for="project in projects"
                             :key="project.id"
-                            class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80 hover:border-slate-700/80 transition-all flex items-center justify-between"
+                            class="p-4 rounded-2xl glass hover:border-slate-700/80 transition-all flex items-center justify-between"
                         >
                             <div class="flex items-center space-x-4 min-w-0">
-                                <div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-indigo-400 shrink-0 font-bold text-sm">
+                                <div class="w-10 h-10 rounded-xl glass-inset flex items-center justify-center text-indigo-400 shrink-0 font-bold text-sm">
                                     {{ project.name.substring(0, 2).toUpperCase() }}
                                 </div>
                                 <div class="truncate">
@@ -200,7 +200,7 @@ defineProps<{
 
                                 <Link
                                     :href="`/projects/${project.id}`"
-                                    class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                                    class="p-2 rounded-lg glass-inset glass-hover text-slate-300 hover:text-white transition-colors"
                                 >
                                     <ChevronRight class="w-4 h-4" />
                                 </Link>
@@ -216,7 +216,7 @@ defineProps<{
                         <span>{{ t('dashboard.recent_crawls') }}</span>
                     </h2>
 
-                    <div v-if="recentCrawls.length === 0" class="p-6 rounded-2xl bg-slate-900/40 border border-slate-800/80 text-center text-xs text-slate-500">
+                    <div v-if="recentCrawls.length === 0" class="p-6 rounded-2xl glass text-center text-xs text-slate-500">
                         {{ t('dashboard.no_audits') }}
                     </div>
 
@@ -224,7 +224,7 @@ defineProps<{
                         <div
                             v-for="crawl in recentCrawls"
                             :key="crawl.id"
-                            class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80 space-y-2 text-xs"
+                            class="p-4 rounded-2xl glass space-y-2 text-xs"
                         >
                             <div class="flex items-center justify-between">
                                 <Link :href="`/projects/${crawl.project_id}`" class="font-semibold text-white hover:text-indigo-400 transition-colors truncate">

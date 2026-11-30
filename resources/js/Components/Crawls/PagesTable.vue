@@ -8,10 +8,10 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <div class="rounded-3xl bg-slate-900/50 border border-slate-800/80 overflow-hidden">
+    <div class="rounded-3xl glass overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-950/70 text-slate-400 border-b border-slate-800 font-semibold uppercase tracking-wider text-[11px]">
+                <thead class="bg-white/[0.03] text-slate-400 border-b border-[var(--lg-border)] font-semibold uppercase tracking-wider text-[11px]">
                     <tr>
                         <th class="p-4">{{ t('crawls.col_url') }}</th>
                         <th class="p-4">{{ t('crawls.col_status') }}</th>
@@ -21,8 +21,8 @@ const { t } = useI18n();
                         <th class="p-4 text-right">{{ t('crawls.col_indexable') }}</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/60">
-                    <tr v-for="page in pages.data" :key="page.id" class="hover:bg-slate-800/20">
+                <tbody class="divide-y divide-[var(--lg-border)]">
+                    <tr v-for="page in pages.data" :key="page.id" class="glass-hover">
                         <td class="p-4">
                             <div class="font-medium text-white truncate max-w-md">{{ page.title || page.path }}</div>
                             <a

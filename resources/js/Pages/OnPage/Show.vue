@@ -89,7 +89,7 @@ const runLiveAnalysis = async () => {
             </div>
 
             <!-- Analysis Input Bar -->
-            <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-4">
+            <div class="p-6 rounded-3xl glass space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="md:col-span-2">
                         <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
@@ -100,7 +100,7 @@ const runLiveAnalysis = async () => {
                                 v-model="targetUrl"
                                 type="url"
                                 required
-                                class="w-full px-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                                class="w-full px-4 py-2.5 glass-input rounded-xl text-sm text-white font-mono"
                                 :placeholder="$t('onpage.target_url_placeholder')"
                             />
                         </div>
@@ -113,7 +113,7 @@ const runLiveAnalysis = async () => {
                         <input
                             v-model="focusKeyword"
                             type="text"
-                            class="w-full px-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                            class="w-full px-4 py-2.5 glass-input rounded-xl text-sm text-white"
                             :placeholder="$t('onpage.focus_keyword_placeholder')"
                         />
                     </div>
@@ -140,10 +140,10 @@ const runLiveAnalysis = async () => {
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- SERP Google Result Preview Card -->
-                <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-5">
+                <div class="p-6 rounded-3xl glass space-y-5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ $t('onpage.serp_preview') }}</span>
-                        <div class="flex items-center bg-slate-950 rounded-lg p-1 border border-slate-800">
+                        <div class="flex items-center glass-inset rounded-lg p-1 border border-[var(--lg-border)]">
                             <button
                                 @click="previewDevice = 'desktop'"
                                 class="p-1.5 rounded text-xs transition-colors"
@@ -200,7 +200,7 @@ const runLiveAnalysis = async () => {
                             <input
                                 v-model="customTitle"
                                 type="text"
-                                class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
+                                class="w-full px-3 py-2 glass-input rounded-xl text-xs text-white"
                                 :placeholder="$t('onpage.test_title_placeholder')"
                             />
                         </div>
@@ -215,7 +215,7 @@ const runLiveAnalysis = async () => {
                             <textarea
                                 v-model="customDescription"
                                 rows="2"
-                                class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white"
+                                class="w-full px-3 py-2 glass-input rounded-xl text-xs text-white"
                                 :placeholder="$t('onpage.test_desc_placeholder')"
                             ></textarea>
                         </div>
@@ -223,7 +223,7 @@ const runLiveAnalysis = async () => {
                 </div>
 
                 <!-- Focus Keyword & Content Analysis -->
-                <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 space-y-5">
+                <div class="p-6 rounded-3xl glass space-y-5">
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ $t('onpage.audit_title') }}</span>
 
                     <div v-if="keywordAnalysis" class="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-3 text-xs">
@@ -256,7 +256,7 @@ const runLiveAnalysis = async () => {
                         </div>
                     </div>
 
-                    <div v-else class="p-4 rounded-2xl bg-slate-950/60 border border-slate-850 text-xs text-slate-500 text-center">
+                    <div v-else class="p-4 rounded-2xl glass-inset text-xs text-slate-500 text-center">
                         {{ $t('onpage.empty_keyword_prompt') }}
                     </div>
 
@@ -280,7 +280,7 @@ const runLiveAnalysis = async () => {
                             <div
                                 v-for="(suggestion, idx) in internalLinkSuggestions"
                                 :key="idx"
-                                class="p-3 rounded-xl bg-slate-950/60 border border-slate-850 text-xs space-y-1.5"
+                                class="p-3 rounded-xl glass-inset text-xs space-y-1.5"
                             >
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="min-w-0">

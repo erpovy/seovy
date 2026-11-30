@@ -92,7 +92,7 @@ const verifyOwnership = () => {
 
         <div class="space-y-8">
             <!-- Project Top Bar -->
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6 rounded-3xl bg-slate-900/60 border border-slate-800/80">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-6 rounded-3xl glass">
                 <div class="flex items-center space-x-4">
                     <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center font-bold text-xl text-white shadow-lg shadow-indigo-600/20">
                         {{ project.name.substring(0, 2).toUpperCase() }}
@@ -116,11 +116,11 @@ const verifyOwnership = () => {
                     </div>
                 </div>
 
-                <div class="flex items-center space-x-3">
-                    <form @submit.prevent="startCrawl" class="flex items-center space-x-2">
+                <div class="flex flex-wrap items-center gap-3">
+                    <form @submit.prevent="startCrawl" class="flex items-center gap-2">
                         <select
                             v-model="crawlForm.max_pages"
-                            class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                            class="px-3 py-2 rounded-xl glass-input text-xs text-slate-200"
                         >
                             <option :value="100">100 {{ t('common.pages') }}</option>
                             <option :value="250">250 {{ t('common.pages') }}</option>
@@ -143,7 +143,7 @@ const verifyOwnership = () => {
                     <Link
                         v-if="canManage"
                         :href="`/projects/${project.id}/edit`"
-                        class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 transition-colors shrink-0 flex items-center space-x-1.5"
+                        class="px-3.5 py-2.5 rounded-xl glass-inset text-slate-400 hover:text-white hover:border-slate-700 transition-colors shrink-0 flex items-center space-x-1.5"
                         :title="t('projects.edit_website')"
                     >
                         <Settings class="w-4 h-4" />
@@ -153,7 +153,7 @@ const verifyOwnership = () => {
             </div>
 
             <!-- Ownership Verification Box (Optional Feature) -->
-            <div v-if="!project.ownership_verified_at" class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div v-if="!project.ownership_verified_at" class="p-4 rounded-2xl glass text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="space-y-1">
                     <div class="flex items-center space-x-2">
                         <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-semibold border border-slate-700">{{ t('projects.verification_badge') }}</span>
@@ -163,13 +163,13 @@ const verifyOwnership = () => {
                         {{ t('projects.verification_desc') }}
                     </p>
                     <div class="pt-0.5">
-                        <code class="bg-slate-950 px-2 py-0.5 rounded text-amber-300/90 select-all border border-slate-800 inline-block font-mono text-[11px]">&lt;meta name="seovy-verification" content="{{ project.verification_token }}"&gt;</code>
+                        <code class="glass-inset px-2 py-0.5 rounded text-amber-300/90 select-all inline-block break-all font-mono text-[11px]">&lt;meta name="seovy-verification" content="{{ project.verification_token }}"&gt;</code>
                     </div>
                 </div>
                 <div class="flex items-center space-x-2 shrink-0">
                     <a
                         :href="`/projects/${project.id}/wordpress-plugin`"
-                        class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 font-medium text-xs transition-all flex items-center space-x-1.5 border border-slate-700"
+                        class="px-3 py-2 rounded-xl glass-inset glass-hover text-slate-300 font-medium text-xs transition-all flex items-center space-x-1.5 border border-slate-700"
                         :title="t('projects.wp_plugin')"
                     >
                         <Download class="w-3.5 h-3.5 text-indigo-400" />
@@ -191,7 +191,7 @@ const verifyOwnership = () => {
                 <Link
                     v-if="latestCrawl"
                     :href="`/projects/${project.id}/crawls/${latestCrawl.id}`"
-                    class="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80 hover:border-slate-700 text-center transition-all group"
+                    class="p-4 rounded-2xl glass hover:border-slate-700 text-center transition-all group"
                 >
                     <Search class="w-5 h-5 text-violet-400 mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
                     <span class="text-xs font-semibold text-white block">{{ t('projects.technical_tab') }}</span>
@@ -200,7 +200,7 @@ const verifyOwnership = () => {
 
                 <Link
                     :href="`/projects/${project.id}/ai-seo`"
-                    class="p-4 rounded-2xl bg-gradient-to-b from-fuchsia-950/30 to-slate-900/40 border border-fuchsia-500/30 hover:border-fuchsia-500/60 text-center transition-all group shadow-lg shadow-fuchsia-500/5"
+                    class="glass p-4 rounded-2xl !bg-fuchsia-500/10 !border-fuchsia-400/35 hover:!border-fuchsia-400/70 text-center transition-colors group"
                 >
                     <Sparkles class="w-5 h-5 text-fuchsia-400 mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
                     <span class="text-xs font-bold text-white block">{{ t('projects.ai_readiness_tab') }}</span>
@@ -209,7 +209,7 @@ const verifyOwnership = () => {
 
                 <Link
                     :href="`/projects/${project.id}/on-page`"
-                    class="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80 hover:border-slate-700 text-center transition-all group"
+                    class="p-4 rounded-2xl glass hover:border-slate-700 text-center transition-all group"
                 >
                     <FileText class="w-5 h-5 text-cyan-400 mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
                     <span class="text-xs font-semibold text-white block">{{ t('nav.onpage_serp') }}</span>
@@ -218,7 +218,7 @@ const verifyOwnership = () => {
 
                 <Link
                     :href="`/projects/${project.id}/tasks`"
-                    class="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80 hover:border-slate-700 text-center transition-all group"
+                    class="p-4 rounded-2xl glass hover:border-slate-700 text-center transition-all group"
                 >
                     <CheckSquare class="w-5 h-5 text-amber-400 mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
                     <span class="text-xs font-semibold text-white block">{{ t('tasks.title') }}</span>
@@ -227,7 +227,7 @@ const verifyOwnership = () => {
 
                 <Link
                     :href="`/projects/${project.id}/keywords`"
-                    class="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80 hover:border-slate-700 text-center transition-all group"
+                    class="p-4 rounded-2xl glass hover:border-slate-700 text-center transition-all group"
                 >
                     <TrendingUp class="w-5 h-5 text-emerald-400 mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
                     <span class="text-xs font-semibold text-white block">{{ t('nav.rank_keywords') }}</span>
@@ -236,7 +236,7 @@ const verifyOwnership = () => {
 
                 <Link
                     :href="`/projects/${project.id}/reports`"
-                    class="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80 hover:border-slate-700 text-center transition-all group"
+                    class="p-4 rounded-2xl glass hover:border-slate-700 text-center transition-all group"
                 >
                     <FileSpreadsheet class="w-5 h-5 text-pink-400 mx-auto mb-1.5 group-hover:scale-110 transition-transform" />
                     <span class="text-xs font-semibold text-white block">{{ t('reports.title') }}</span>
@@ -251,7 +251,7 @@ const verifyOwnership = () => {
             <div v-else-if="latestCrawl" class="space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <!-- Health Score Dial Card -->
-                    <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 flex flex-col justify-between">
+                    <div class="p-6 rounded-3xl glass flex flex-col justify-between">
                         <div>
                             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">{{ t('projects.site_health') }}</span>
                             <div class="mt-4 flex items-center space-x-4">
@@ -272,13 +272,13 @@ const verifyOwnership = () => {
                             </div>
                         </div>
 
-                        <div class="mt-6 pt-4 border-t border-slate-800 text-xs text-slate-500">
+                        <div class="mt-6 pt-4 border-t border-[var(--lg-border)] text-xs text-slate-500">
                             {{ t('projects.health_score_calc') }}
                         </div>
                     </div>
 
                     <!-- Issues Breakdown (Severity) -->
-                    <div class="p-6 rounded-3xl bg-slate-900/50 border border-slate-800/80 lg:col-span-2">
+                    <div class="p-6 rounded-3xl glass lg:col-span-2">
                         <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4 block">{{ t('projects.issues_distribution') }}</span>
 
                         <div class="grid grid-cols-3 gap-4">
@@ -299,8 +299,8 @@ const verifyOwnership = () => {
                         </div>
 
                         <!-- Categories Grid -->
-                        <div v-if="findingsSummary.categories" class="mt-6 pt-4 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                            <div v-for="(count, cat) in findingsSummary.categories" :key="cat" class="p-2 rounded-xl bg-slate-950/60 border border-slate-850 flex items-center justify-between">
+                        <div v-if="findingsSummary.categories" class="mt-6 pt-4 border-t border-[var(--lg-border)] grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            <div v-for="(count, cat) in findingsSummary.categories" :key="cat" class="p-2 rounded-xl glass-inset flex items-center justify-between">
                                 <span class="text-slate-400 capitalize">{{ cat }}</span>
                                 <span class="font-bold text-white">{{ count }}</span>
                             </div>
@@ -312,7 +312,7 @@ const verifyOwnership = () => {
             <!-- Live Active Crawl Progress Banner -->
             <div
                 v-if="liveCrawl && (liveCrawl.status === 'running' || liveCrawl.status === 'pending')"
-                class="p-6 rounded-3xl bg-indigo-950/40 border border-indigo-500/30 shadow-2xl relative overflow-hidden"
+                class="p-6 rounded-3xl glass-raised !bg-indigo-500/10 !border-indigo-400/30 relative overflow-hidden"
             >
                 <div class="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-violet-500/10 to-transparent pointer-events-none"></div>
 
@@ -335,17 +335,17 @@ const verifyOwnership = () => {
                         </p>
                     </div>
 
-                    <div class="flex items-center space-x-6 bg-slate-900/80 px-5 py-3 rounded-2xl border border-slate-800 shrink-0">
+                    <div class="glass-inset flex items-center space-x-6 px-5 py-3 rounded-2xl shrink-0">
                         <div class="text-center">
                             <span class="text-[10px] text-slate-500 uppercase font-semibold block">{{ t('projects.pages_crawled') }}</span>
                             <span class="text-xl font-black text-white font-mono">{{ liveCrawl.pages_crawled }}</span>
                         </div>
-                        <div class="w-px h-8 bg-slate-800"></div>
+                        <div class="w-px h-8 bg-[var(--lg-border)]"></div>
                         <div class="text-center">
                             <span class="text-[10px] text-slate-500 uppercase font-semibold block">{{ t('projects.target_limit') }}</span>
                             <span class="text-xl font-black text-slate-400 font-mono">{{ liveCrawl.max_pages }}</span>
                         </div>
-                        <div class="w-px h-8 bg-slate-800"></div>
+                        <div class="w-px h-8 bg-[var(--lg-border)]"></div>
                         <Link
                             :href="`/projects/${project.id}/crawls/${liveCrawl.id}`"
                             class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all flex items-center space-x-1.5 shadow-lg shadow-indigo-600/30"
@@ -357,7 +357,7 @@ const verifyOwnership = () => {
                 </div>
 
                 <!-- Animated Progress Bar -->
-                <div class="w-full bg-slate-900 rounded-full h-2 mt-5 overflow-hidden border border-slate-800">
+                <div class="glass-inset w-full rounded-full h-2 mt-5 overflow-hidden">
                     <div
                         class="bg-gradient-to-r from-indigo-500 to-violet-500 h-2 rounded-full transition-all duration-500"
                         :style="{ width: `${Math.min(100, Math.max(5, (liveCrawl.pages_crawled / liveCrawl.max_pages) * 100))}%` }"
@@ -377,13 +377,13 @@ const verifyOwnership = () => {
                     </span>
                 </div>
 
-                <div v-if="crawls.length === 0" class="p-8 rounded-3xl bg-slate-900/40 border border-slate-800 text-center text-xs text-slate-500">
+                <div v-if="crawls.length === 0" class="p-8 rounded-3xl glass text-center text-xs text-slate-500">
                     {{ t('projects.no_crawls_yet') }}
                 </div>
 
-                <div v-else class="rounded-3xl bg-slate-900/50 border border-slate-800/80 overflow-hidden">
+                <div v-else class="rounded-3xl glass overflow-x-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-950/60 text-slate-400 border-b border-slate-800">
+                        <thead class="bg-white/[0.03] text-slate-400 border-b border-[var(--lg-border)]">
                             <tr>
                                 <th class="p-4">{{ t('projects.crawl_id') }}</th>
                                 <th class="p-4">{{ t('common.status') }}</th>
@@ -394,8 +394,8 @@ const verifyOwnership = () => {
                                 <th class="p-4 text-right">{{ t('common.actions') }}</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-800/60">
-                            <tr v-for="crawl in crawls" :key="crawl.id" class="hover:bg-slate-800/30 transition-colors">
+                        <tbody class="divide-y divide-[var(--lg-border)]">
+                            <tr v-for="crawl in crawls" :key="crawl.id" class="glass-hover transition-colors">
                                 <td class="p-4 font-mono font-bold text-white">#{{ crawl.id }}</td>
                                 <td class="p-4">
                                     <span
@@ -417,7 +417,7 @@ const verifyOwnership = () => {
                                 <td class="p-4 text-right">
                                     <Link
                                         :href="`/projects/${project.id}/crawls/${crawl.id}`"
-                                        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-400 font-semibold text-xs transition-colors"
+                                        class="px-3 py-1.5 rounded-lg glass-inset glass-hover text-indigo-400 font-semibold text-xs transition-colors"
                                     >
                                         {{ t('common.details') }}
                                     </Link>
