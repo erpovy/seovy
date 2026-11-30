@@ -572,6 +572,7 @@
     "due_date": "Due Date"
   },
   "reports": {
+    "view": "View",
     "page_title": "Audit Reports",
     "title": "Audit Reports & Exports",
     "subtitle": "Generated PDF audit reports, CSV exports, and secure client sharing links.",

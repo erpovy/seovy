@@ -572,6 +572,7 @@
     "due_date": "Bitiş Tarihi"
   },
   "reports": {
+    "view": "Görüntüle",
     "page_title": "Raporlar",
     "title": "Denetim Raporları",
     "subtitle": "Üretilen PDF audit raporları, CSV dışa aktarımları ve güvenli müşteri paylaşım bağlantıları.",

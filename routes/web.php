@@ -127,7 +127,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project}/crawls/{crawl}', [CrawlController::class, 'show'])->name('crawls.show');
     Route::get('/projects/{project}/crawls/{crawl}/status', [CrawlController::class, 'status'])->name('crawls.status');
     Route::get('/projects/{project}/crawls/{crawl}/rules/{rule}/pages', [CrawlController::class, 'rulePages'])
-        ->where('rule', '[A-Z0-9_]{1,50}')->name('crawls.rule-pages');
+        ->where('rule', '[A-Za-z0-9_]{1,50}')->name('crawls.rule-pages');
     Route::post('/projects/{project}/crawls/{crawl}/pause', [CrawlController::class, 'pause'])->name('crawls.pause');
     Route::post('/projects/{project}/crawls/{crawl}/cancel', [CrawlController::class, 'cancel'])->name('crawls.cancel');
     Route::get('/projects/{project}/crawls/{crawl1}/compare/{crawl2}', [CrawlController::class, 'compare'])->name('crawls.compare');
@@ -160,6 +160,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project}/crawls/{crawl}/export-csv', [ReportController::class, 'exportCsv'])->name('reports.export-csv');
     Route::post('/projects/{project}/crawls/{crawl}/generate-pdf', [ReportController::class, 'generatePdf'])->name('reports.generate-pdf');
     Route::get('/projects/{project}/reports/{report}/download', [ReportController::class, 'download'])->name('reports.download');
+    Route::get('/projects/{project}/reports/{report}/view', [ReportController::class, 'view'])->name('reports.view');
 
     // Keywords & Rank Tracker
     Route::get('/projects/{project}/keywords', [KeywordController::class, 'index'])->name('keywords.index');
