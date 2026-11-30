@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ProcessCrawlJob;
 use App\Models\Crawl;
 use App\Models\Project;
+use App\Modules\Analyzer\FixGuide;
 use App\Modules\Analyzer\HealthScore;
 use App\Modules\Analyzer\IssueGroups;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Inertia\Inertia;
 
 class CrawlController extends Controller
 {
+    private const RULE_PAGES_LIMIT = 200;
+
     public function __construct(protected CrawlService $crawlService) {}
 
     public function start(Request $request, Project $project)
@@ -136,9 +139,27 @@ class CrawlController extends Controller
             'findings' => $findings,
             'pages' => $pages,
             'severityCounts' => $severityCounts,
-            'issueGroups' => IssueGroups::forCrawl($crawl),
+            'issueGroups' => $issueGroups = IssueGroups::forCrawl($crawl),
+            'fixGuides' => FixGuide::forRules(array_column($issueGroups, 'rule_code')),
             'scoreWeights' => ['severity' => HealthScore::SEVERITY_WEIGHTS, 'category' => HealthScore::CATEGORY_WEIGHTS],
             'filters' => $request->only(['severity', 'category', 'search', 'status_code', 'rule_code']),
+        ]);
+    }
+
+    /**
+     * Every page a rule hit in this crawl (up to 200), for the finding detail panel.
+     */
+    public function rulePages(Project $project, Crawl $crawl, string $rule)
+    {
+        Gate::authorize('view', $project);
+        abort_unless($crawl->project_id === $project->id, 404);
+
+        $pageIds = $crawl->findings()->where('rule_code', $rule)->whereNotNull('crawled_page_id')->select('crawled_page_id');
+
+        return response()->json([
+            'total' => (clone $pageIds)->distinct()->count('crawled_page_id'),
+            'pages' => $crawl->pages()->whereIn('id', $pageIds)->orderBy('depth')->orderBy('url')
+                ->limit(self::RULE_PAGES_LIMIT)->get(['url', 'title', 'status_code']),
         ]);
     }
 

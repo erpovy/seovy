@@ -134,7 +134,7 @@ Tasarım ilkesi: **"Önce ne yapmalıyım?"** sorusuna 5 saniyede cevap. Mevcut 
 
 - [x] **6.1** **Proje Genel Bakış** yeni ekranı: üstte Genel SEO puanı + AI Bulunurluk puanı (iki büyük gösterge, önceki taramaya göre ±), altında 8 kategori kartı (puan + kritik sayısı + sparkline trend).
 - [x] **6.2** **Öncelik matrisi**: impact × effort ızgarası; "Hızlı kazanımlar" (yüksek etki, düşük efor) üstte. Her satırda "Göreve dönüştür".
-- [~] **6.3** Crawl detay ekranı (`Crawls/Show.vue`, 831 satır → bileşenlere böl): gruplu sorun listesi, sağ panelde açıklama + kanıt + "nasıl düzeltilir" (kod örneği ile) + etkilenen URL'ler.
+- [x] **6.3** Crawl detay ekranı (`Crawls/Show.vue`, 831 satır → bileşenlere böl): gruplu sorun listesi, sağ panelde açıklama + kanıt + "nasıl düzeltilir" (kod örneği ile) + etkilenen URL'ler.
 - [x] **6.4** AI Bulunurluk ekranı (`AiSeo/Show.vue` yeniden): 5 bileşen radar/çubuk grafiği, bot erişim tablosu (arama vs eğitim grupları ayrı), varlık kartı, llms.txt doğrulama + üretici, sayfa bazlı "en alıntılanabilir / en zayıf 10 sayfa", geçmiş puan trendi.
 - [x] **6.5** Tek sayfa analizi (`OnPage/Show.vue`): SERP önizleme + sosyal paylaşım (OG) önizleme + başlık ağacı + AI sinyalleri + gerçek iç link önerileri.
 - [x] **6.6** PDF/CSV rapora: yönetici özeti (ilk sayfa: 2 puan, top 5 aksiyon), kategori kırılımı, AI bölümü, tarama karşılaştırması (yeni/çözülen/devam eden).
@@ -148,7 +148,7 @@ Tasarım ilkesi: **"Önce ne yapmalıyım?"** sorusuna 5 saniyede cevap. Mevcut 
 > - **CSV:** Sayfa başına AI alıntılanabilirlik sütunu eklendi.
 > - **AI ekranı:** En çok ve en az alıntılanabilir 10 sayfa ile puan geçmişi eklendi.
 > - **On-Page ekranı:** OG önizleme, başlık ağacı ve AI sinyalleri eklendi (`PageInsights`).
-> - **6.3 kısmi:** `Crawls/Show` sayfasından `IssueGroupsList` ve `ScoreBreakdown` bileşenleri ayrıldı. Sağ panelde kural başına kod örnekli "nasıl düzeltilir" bölümü ve dosyanın kalanının bileşenlere bölünmesi henüz yapılmadı.
+> - **6.3:** `Crawls/Show` 890 satırdan 435 satıra indi. Ayrılan bileşenler: `IssueGroupsList`, `ScoreBreakdown`, `FindingsTable`, `PagesTable`, `Paginator`, `FindingDetailPanel` ve ortak `format.ts`. Detay artık sağdan açılan bir panel; panelde açıklama, kanıt, öneri, kural başına kopyalanabilir kod örneği (`Analyzer/FixGuide`) ve kuralın etkilediği tüm URL'ler (en fazla 200, `crawls.rule-pages`) var.
 > - **Güvenlik:** Tarama ve rapor route'ları artık taramanın URL'deki projeye ait olduğunu doğruluyor (404).
 > - **Henüz yapılmadı:** Yeni metinler yalnızca TR ve EN dillerinde var. AI bileşenleri için radar grafiği yerine mevcut çubuk görünüm korundu.
 

@@ -387,6 +387,13 @@
     "guide_step3_desc": "Tüm yapay zeka motorlarının erişimini onaylamak için yukarıdan yeniden denetleyin."
   },
   "crawls": {
+    "fix_example": "Düzeltme örneği ({lang})",
+    "fix_placeholders": "BÜYÜK harfli yer tutucuları (SITE, MARKA, PAGE-URL…) kendi değerlerinizle değiştirin.",
+    "affected_pages_title": "Bu sorunun görüldüğü sayfalar",
+    "affected_pages_loading": "Etkilenen sayfalar yükleniyor…",
+    "affected_pages_error": "Etkilenen sayfalar yüklenemedi.",
+    "affected_pages_site": "Bu sorun site genelinde; belirli sayfalara bağlı değil.",
+    "affected_pages_more": "İlk {shown} sayfa gösteriliyor. Tam liste için CSV dışa aktarın.",
     "report_title": "Tarama Denetim Raporu",
     "pause": "Duraklat",
     "cancel": "Taramayı İptal Et",

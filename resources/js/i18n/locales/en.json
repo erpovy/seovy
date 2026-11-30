@@ -387,6 +387,13 @@
     "guide_step3_desc": "Click re-check above to confirm all AI search engines have access."
   },
   "crawls": {
+    "fix_example": "Fix example ({lang})",
+    "fix_placeholders": "Replace the CAPITALISED placeholders (SITE, BRAND, PAGE-URL…) with your own values.",
+    "affected_pages_title": "Pages with this issue",
+    "affected_pages_loading": "Loading affected pages…",
+    "affected_pages_error": "Affected pages could not be loaded.",
+    "affected_pages_site": "This is a site-wide issue, not tied to specific pages.",
+    "affected_pages_more": "Showing the first {shown}. Export the CSV for the full list.",
     "report_title": "Crawl Audit Report",
     "pause": "Pause",
     "cancel": "Cancel Crawl",
