@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CornerRibbon from '@/Components/Glass/CornerRibbon.vue';
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -114,9 +115,9 @@ const submitCheckout = () => {
                     class="p-8 rounded-3xl bg-slate-900/50 border transition-all flex flex-col justify-between relative overflow-hidden"
                     :class="currentPlan === key ? 'border-indigo-500 shadow-2xl shadow-indigo-500/10 bg-indigo-500/5' : 'border-slate-800/80 hover:border-slate-700'"
                 >
-                    <div v-if="p.is_popular" class="absolute -right-12 top-6 bg-indigo-600 text-white text-[10px] font-extrabold uppercase px-12 py-1 rotate-45 shadow-lg tracking-wider">
+                    <CornerRibbon v-if="p.is_popular">
                         {{ $t('admin.plans_popular') }}
-                    </div>
+                    </CornerRibbon>
 
                     <div class="space-y-4">
                         <div class="flex items-center justify-between pr-8">

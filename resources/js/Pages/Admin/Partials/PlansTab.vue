@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CornerRibbon from '@/Components/Glass/CornerRibbon.vue';
 import { ref } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import {
@@ -158,9 +159,9 @@ const deletePlan = (plan: any) => {
                 :class="plan.is_popular ? 'border-indigo-500/60 shadow-xl shadow-indigo-500/10 bg-indigo-950/20' : 'border-slate-800/80 hover:border-slate-700'"
             >
                 <!-- Popular Badge -->
-                <div v-if="plan.is_popular" class="absolute -right-12 top-6 bg-indigo-600 text-white text-[10px] font-extrabold uppercase px-12 py-1 rotate-45 shadow-lg tracking-wider">
+                <CornerRibbon v-if="plan.is_popular">
                     {{ $t('admin.plans_popular') }}
-                </div>
+                </CornerRibbon>
 
                 <div class="space-y-5">
                     <div class="flex items-center justify-between pr-10">
